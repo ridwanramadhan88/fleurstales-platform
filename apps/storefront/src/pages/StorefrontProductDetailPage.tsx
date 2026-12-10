@@ -18,12 +18,13 @@ import { StorefrontContainer } from "../components/storefront/StorefrontContaine
 import { StorefrontFooter } from "../components/storefront/StorefrontFooter";
 import { StorefrontFlowerRecipe } from "../components/storefront/StorefrontFlowerRecipe";
 import { getStorefrontProductDetailGallery } from "../components/storefront/storefrontProductImages";
-import { getPromoPercentLabel } from "../domain/catalogDomain";
+import { getDisplayPriceIdr, getPromoPercentLabel } from "../domain/catalogDomain";
 import { useScrollThresholdCartBar } from "../hooks/useScrollThresholdCartBar";
 import { useCatalogStore } from "../store/catalogStore";
 import { getStorefrontVariantSizeGuide } from "../domain/storefrontCatalogProjectionDomain";
 import { useNationalShippingWhatsapp } from "../components/storefront/storefrontWhatsapp";
 import { formatIdr } from "../lib/currency";
+import { trackViewContent } from "../lib/metaPixel";
 
 interface Props {
   product: CatalogProduct;
@@ -166,6 +167,12 @@ export const StorefrontProductDetailPage: FC<Props> = ({
     setDetailTab("description");
     setGalleryDirection("next");
     window.scrollTo({ top: 0 });
+    trackViewContent({
+      id: product.productId,
+      name: product.name,
+      category: product.category,
+      priceIdr: getDisplayPriceIdr(product),
+    });
   }, [product.productId]);
 
   const showGalleryImage = (index: number, direction: "previous" | "next") => {
