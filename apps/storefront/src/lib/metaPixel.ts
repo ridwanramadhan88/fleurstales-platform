@@ -2,7 +2,7 @@
  * @file metaPixel.ts
  * @description Meta (Facebook/Instagram) Pixel for the Storefront.
  *
- * Dataset "set data fleurs" in the TEMU IDEA business portfolio, linked to
+ * Dataset "Fleurstales Website" in the TEMU IDEA business portfolio, linked to
  * the "akun iklan fleurs" ad account. The Pixel ID is public by design (it is
  * visible in every page that loads it), so it lives in code.
  *
@@ -12,7 +12,7 @@
  * can call them freely.
  */
 
-export const META_PIXEL_ID = '532198276599924'
+export const META_PIXEL_ID = '1162240836401826'
 export const META_PIXEL_CURRENCY = 'IDR'
 
 type FbqParams = Record<string, unknown>
