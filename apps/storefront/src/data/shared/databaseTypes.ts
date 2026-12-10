@@ -178,6 +178,9 @@ export interface ProductRow {
   order_type: CatalogOrderType | null
   is_featured: boolean
   requires_car?: boolean
+  ships_nationwide?: boolean
+  shipping_weight_g?: number
+  stock_qty?: number | null
   is_active: boolean
   promo_label: string | null
   original_price_idr: number | null

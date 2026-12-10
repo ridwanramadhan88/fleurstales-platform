@@ -78,6 +78,11 @@ export const StorefrontProductCard: FC<StorefrontProductCardProps> = ({
               {promoPercentLabel}
             </span>
           )}
+          {product.stockQty === 0 && (
+            <span className="sf-promo-badge absolute right-3 top-3 z-[1] bg-black text-white sm:right-4 sm:top-4">
+              Sold out
+            </span>
+          )}
         </div>
 
         <div

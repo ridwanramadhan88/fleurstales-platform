@@ -113,6 +113,22 @@ export const createSharedDataSimulation = (initialBundle: SharedDataBundleV1, op
         occasionCount: bundle.catalog.occasions.length,
       }
     },
+    async saveProductNationalShipping(input) {
+      const product = bundle.catalog.products.find((row) => row.id === input.productId)
+      if (!product) throw new Error('PRODUCT_NOT_FOUND')
+      if (input.shipsNationwide && product.material === 'fresh') throw new Error('FRESH_PRODUCT_CANNOT_SHIP_NATIONWIDE')
+      product.shipsNationwide = input.shipsNationwide
+      product.shippingWeightG = input.shippingWeightG
+      emit()
+      return { productId: product.id, shipsNationwide: input.shipsNationwide, shippingWeightG: input.shippingWeightG }
+    },
+    async setProductStock(input) {
+      const product = bundle.catalog.products.find((row) => row.id === input.productId)
+      if (!product) throw new Error('PRODUCT_NOT_FOUND')
+      product.stockQty = input.stockQty
+      emit()
+      return { productId: product.id, stockQty: input.stockQty }
+    },
     async replaceFlowerRecipes(input) {
       if (input.baseRevision !== bundle.catalog.adminState.revision) {
         throw new Error(`CATALOG_CONFLICT: expected revision ${input.baseRevision}, current revision ${bundle.catalog.adminState.revision}.`)

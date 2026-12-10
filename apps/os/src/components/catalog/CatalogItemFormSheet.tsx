@@ -47,6 +47,9 @@ export interface CatalogItemFormSheetProps {
     gallery?: string[]
     isCustomizable: boolean
     requiresCar: boolean
+    shipsNationwide: boolean
+    shippingWeightG: number
+    stockQty: number | null
     isActive: boolean
     variants: NewCatalogVariantInput[]
   }, sizeChart: CatalogProductSizeChart) => SaveResult
@@ -76,6 +79,11 @@ export interface CatalogFormState {
   orderType: 'Catalog' | 'Custom'
   isCustomizable: 'yes' | 'no'
   requiresCar: boolean
+  shipsNationwide: boolean
+  /** Grams, as typed. */
+  shippingWeightG: string
+  /** Ready stock as typed; empty = unlimited. */
+  stockQty: string
   availability: 'active' | 'inactive'
   images: CatalogProductImage[]
   sizeTemplateId: string
@@ -103,6 +111,9 @@ const emptyForm = (defaultCategory: CatalogCategory): CatalogFormState => ({
   orderType: 'Catalog',
   isCustomizable: 'no',
   requiresCar: false,
+  shipsNationwide: false,
+  shippingWeightG: '1000',
+  stockQty: '',
   availability: 'active',
   images: [],
   sizeTemplateId: '',
@@ -160,6 +171,9 @@ const formFromProduct = (product: CatalogProduct, targets: CatalogSizeGuideTarge
   orderType: product.orderType ?? 'Catalog',
   isCustomizable: product.isCustomizable ? 'yes' : 'no',
   requiresCar: product.requiresCar === true,
+  shipsNationwide: product.shipsNationwide === true,
+  shippingWeightG: String(product.shippingWeightG ?? 1000),
+  stockQty: product.stockQty === null || product.stockQty === undefined ? '' : String(product.stockQty),
   availability: product.isActive ? 'active' : 'inactive',
   images: normalizeCatalogProductImages(product),
   sizeTemplateId: productSizeTemplateId(product.id, targets),
@@ -338,6 +352,13 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
       nextFieldErrors.productType = 'Arrangement type is required.'
       nextErrors.push(nextFieldErrors.productType)
     }
+    const shippingWeight = Number(form.shippingWeightG)
+    if (form.shipsNationwide && (!Number.isInteger(shippingWeight) || shippingWeight < 1 || shippingWeight > 50000)) {
+      nextErrors.push('Berat kirim harus angka bulat 1–50.000 gram.')
+    }
+    if (form.stockQty.trim() !== '' && (!/^\d+$/.test(form.stockQty.trim()) || Number(form.stockQty) > 100000)) {
+      nextErrors.push('Stok harus angka bulat 0 atau lebih, atau dikosongkan (tidak dibatasi).')
+    }
     if (form.availability === 'active' && form.images.length !== 1) {
       nextErrors.push('Foto katalog default wajib diisi untuk produk aktif.')
     }
@@ -479,6 +500,9 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
       ...imageAliases,
       isCustomizable: form.isCustomizable === 'yes',
       requiresCar: form.requiresCar,
+      shipsNationwide: form.material !== 'fresh' && form.shipsNationwide,
+      shippingWeightG: Number.isInteger(Number(form.shippingWeightG)) && Number(form.shippingWeightG) > 0 ? Number(form.shippingWeightG) : 1000,
+      stockQty: form.stockQty.trim() === '' ? null : Number(form.stockQty.trim()),
       isActive: form.availability === 'active',
       variants: parsedVariants,
     }

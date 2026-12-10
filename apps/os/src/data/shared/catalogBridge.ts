@@ -11,6 +11,7 @@ import type {
 } from '../../store/catalogStoreTypes'
 import type { SharedOccasion, SharedProduct, SharedProductImage, SharedProductImageMetadataInput } from './contracts'
 import { bootstrapSharedData } from './bootstrap'
+import type { CatalogAdminRepository } from './repositoryContracts'
 import { browserSupabaseTokenProvider, getSupabaseAccessToken } from './supabaseSession'
 import { resetSupabaseRpcBreakers } from './supabaseHttpClient'
 import { buildCatalogImageStoragePlan, materializeCatalogImagesAfterCommit } from './catalogImageBridge'
@@ -54,6 +55,8 @@ export const subscribeCatalogBridgeStatus = (listener: (status: CatalogBridgeSta
   statusListeners.add(listener)
   return () => statusListeners.delete(listener)
 }
+
+const DEFAULT_SHIPPING_WEIGHT_G = 1000
 
 const normalizeTags = (category: string, occasionTags?: string[]): string[] =>
   [...new Set([category, ...(occasionTags ?? [])].filter(Boolean))]
@@ -139,6 +142,9 @@ const mapRemoteCatalog = (
         originalPriceIdr: product.originalPriceIdr,
         isCustomizable: product.isCustomizable,
         requiresCar: product.requiresCar === true,
+        shipsNationwide: product.shipsNationwide === true,
+        shippingWeightG: product.shippingWeightG ?? DEFAULT_SHIPPING_WEIGHT_G,
+        stockQty: product.stockQty ?? null,
       }
     })
 
@@ -208,6 +214,11 @@ const buildRemoteSnapshot = (state: CatalogStoreState): { occasions: SharedOccas
       originalPriceIdr: product.originalPriceIdr,
       isCustomizable: product.isCustomizable === true,
       requiresCar: product.requiresCar === true,
+      // Hash-only: the server ignores these in the snapshot; they are written by
+      // save_product_national_shipping / set_product_stock after the commit.
+      shipsNationwide: product.shipsNationwide === true,
+      shippingWeightG: product.shippingWeightG ?? DEFAULT_SHIPPING_WEIGHT_G,
+      stockQty: product.stockQty ?? null,
       sortOrder: productIndex,
       variants: product.variants.map((variant, variantIndex) => ({
         id: variant.id,
@@ -273,6 +284,43 @@ let lastSyncedSizeGuideLibraryHash: string | undefined
 let saveTimer: ReturnType<typeof setTimeout> | undefined
 let remoteRevision: number | undefined
 let lastSyncedHash: string | undefined
+// N1: national shipping and ready stock are written per product after the
+// snapshot commits. Stock is only sent when the editor changed it, so stock
+// taken by new orders is never overwritten by an unrelated catalog edit.
+const lastSyncedNationalShipping = new Map<string, string>()
+const lastSyncedStock = new Map<string, number | null>()
+const nationalShippingKey = (product: Pick<CatalogProduct, 'shipsNationwide' | 'shippingWeightG'>): string =>
+  JSON.stringify([product.shipsNationwide === true, product.shippingWeightG ?? DEFAULT_SHIPPING_WEIGHT_G])
+const DEFAULT_NATIONAL_SHIPPING_KEY = nationalShippingKey({})
+const rememberNationalFields = (products: CatalogProduct[]): void => {
+  lastSyncedNationalShipping.clear()
+  lastSyncedStock.clear()
+  for (const product of products) {
+    lastSyncedNationalShipping.set(product.id, nationalShippingKey(product))
+    lastSyncedStock.set(product.id, product.stockQty ?? null)
+  }
+}
+const syncNationalFields = async (
+  repository: Pick<CatalogAdminRepository, 'saveProductNationalShipping' | 'setProductStock'>,
+  products: CatalogProduct[],
+): Promise<void> => {
+  for (const product of products) {
+    const key = nationalShippingKey(product)
+    if (key !== (lastSyncedNationalShipping.get(product.id) ?? DEFAULT_NATIONAL_SHIPPING_KEY)) {
+      await repository.saveProductNationalShipping({
+        productId: product.id,
+        shipsNationwide: product.material !== 'fresh' && product.shipsNationwide === true,
+        shippingWeightG: product.shippingWeightG ?? DEFAULT_SHIPPING_WEIGHT_G,
+      })
+      lastSyncedNationalShipping.set(product.id, key)
+    }
+    const stock = product.stockQty ?? null
+    if (stock !== (lastSyncedStock.get(product.id) ?? null)) {
+      await repository.setProductStock({ productId: product.id, stockQty: stock })
+      lastSyncedStock.set(product.id, stock)
+    }
+  }
+}
 let businessFocusAttached = false
 let storefrontFocusAttached = false
 let saveInFlight = false
@@ -461,6 +509,7 @@ export const refreshBusinessOsCatalogFromRemote = async (options?: { discardLoca
     suppressLocalSync = true
     try { applyRemoteSizeGuideLibrary(sizeGuideTemplates, sizeGuideTargets) } finally { suppressLocalSync = false }
     remoteRevision = canManageCatalog ? adminState.revision : undefined
+    rememberNationalFields(useCatalogStore.getState().products)
     lastSyncedHash = snapshotHash(useCatalogStore.getState())
     lastSyncedArrangementTypesHash = arrangementTypesHash(arrangementTypes.map((item) => item.name))
     lastSyncedSizeGuideLibraryHash = sizeGuideLibraryHash(useCatalogStore.getState())
@@ -581,6 +630,7 @@ export const flushBusinessOsCatalogSync = async (): Promise<boolean> => {
 
     let secondaryMessage: string | undefined
     try {
+      await syncNationalFields(shared.repositories.catalogAdmin, useCatalogStore.getState().products)
       const localArrangementTypes = useCatalogStore.getState().arrangementTypes
       if (arrangementTypesHash(localArrangementTypes) !== lastSyncedArrangementTypesHash) {
         await shared.repositories.catalogAdmin.replaceArrangementTypes(localArrangementTypes)
@@ -731,4 +781,6 @@ export const stopBusinessOsCatalogBridge = (): void => {
   saveRequestedWhileSaving = false
   conflictLocked = false
   remoteImagePaths.clear()
+  lastSyncedNationalShipping.clear()
+  lastSyncedStock.clear()
 }

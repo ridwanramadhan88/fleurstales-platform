@@ -542,7 +542,9 @@ export const useCartDrawerController = (
       } catch (error) {
         setDetailsError(
           error instanceof Error
-            ? error.message
+            ? (/PRODUCT_OUT_OF_STOCK/.test(error.message)
+                ? 'Some products in your cart are no longer in stock. Reduce the quantity or remove them, then try again.'
+                : error.message)
             : 'We could not place your order. Please check your connection and try again.',
         )
       }

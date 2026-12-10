@@ -22,6 +22,7 @@ import { getPromoPercentLabel } from "../domain/catalogDomain";
 import { useScrollThresholdCartBar } from "../hooks/useScrollThresholdCartBar";
 import { useCatalogStore } from "../store/catalogStore";
 import { getStorefrontVariantSizeGuide } from "../domain/storefrontCatalogProjectionDomain";
+import { useNationalShippingWhatsapp } from "../components/storefront/storefrontWhatsapp";
 import { formatIdr } from "../lib/currency";
 
 interface Props {
@@ -125,7 +126,13 @@ export const StorefrontProductDetailPage: FC<Props> = ({
   const totalPriceIdr = displayUnitPriceIdr * quantity;
   const promoPercentLabel = getPromoPercentLabel(product, displayUnitPriceIdr);
   const requiresSizeSelection = activeVariants.length > 1;
-  const canPurchase = product.isActive && Boolean(selectedVariant) && activeVariants.length > 0;
+  const stockQty = typeof product.stockQty === "number" ? product.stockQty : null;
+  const soldOut = stockQty !== null && stockQty <= 0;
+  const maxQuantity = stockQty ?? Number.POSITIVE_INFINITY;
+  const canPurchase = product.isActive && Boolean(selectedVariant) && activeVariants.length > 0 && !soldOut;
+  const whatsappHref = useNationalShippingWhatsapp(
+    `Halo Fleurstales, saya mau tanya produk ${product.name}.`,
+  );
   const mobileCartBarVisible = useScrollThresholdCartBar({
     enabled: cartCount > 0,
     resetKey: product.id,
@@ -477,8 +484,9 @@ export const StorefrontProductDetailPage: FC<Props> = ({
                     <span className="min-w-10 text-center sf-type-3 font-medium sm:min-w-11" aria-label={`Quantity ${quantity}`}>{quantity}</span>
                     <button
                       type="button"
-                      onClick={() => setQuantity((value) => value + 1)}
-                      className="inline-flex size-11 items-center justify-center rounded-full hover:bg-black/5 lg:size-10"
+                      onClick={() => setQuantity((value) => Math.min(maxQuantity, value + 1))}
+                      disabled={quantity >= maxQuantity}
+                      className="inline-flex size-11 items-center justify-center rounded-full hover:bg-black/5 disabled:opacity-30 lg:size-10"
                       aria-label="Increase quantity"
                     >
                       <Plus className="size-4 lg:size-[18px]" />
@@ -497,8 +505,27 @@ export const StorefrontProductDetailPage: FC<Props> = ({
                   className="sf-primary-action inline-flex min-h-12 w-full items-center justify-center gap-3 text-[0.95rem] transition hover:-translate-y-0.5 hover:shadow-[0_14px_28px_rgba(0,0,0,0.14)]"
                 >
                   <CartBagIcon tone="light" className="h-auto w-6" />
-                  {canPurchase ? "Add to cart" : requiresSizeSelection ? "Select a size" : "Unavailable"}
+                  {canPurchase ? "Add to cart" : soldOut ? "Sold out" : requiresSizeSelection ? "Select a size" : "Unavailable"}
                 </button>
+
+                {(product.shipsNationwide || stockQty !== null) && (
+                  <div className="space-y-1 sf-type-1 text-black/60">
+                    {product.shipsNationwide && <p>Ships across Indonesia via JNE or J&amp;T.</p>}
+                    {stockQty !== null && stockQty > 0 && (
+                      <p><span>Stock left</span> {stockQty}</p>
+                    )}
+                  </div>
+                )}
+                {(product.shipsNationwide || soldOut) && whatsappHref && (
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex sf-type-2 font-medium text-[#00813f] underline"
+                  >
+                    {soldOut ? "Ask about stock on WhatsApp" : "Ask about this product on WhatsApp"}
+                  </a>
+                )}
               </section>
 
               <details

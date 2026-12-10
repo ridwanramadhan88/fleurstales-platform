@@ -92,6 +92,9 @@ export const catalogStateToSharedSnapshot = (
       originalPriceIdr: product.originalPriceIdr,
       isCustomizable: product.isCustomizable === true,
       requiresCar: product.requiresCar === true,
+      shipsNationwide: product.shipsNationwide === true,
+      shippingWeightG: product.shippingWeightG ?? 1000,
+      stockQty: product.stockQty ?? null,
       sortOrder: productIndex,
       variants: product.variants.map((variant, variantIndex) => ({
         id: variant.id,
@@ -207,6 +210,9 @@ export const sharedCatalogSnapshotToLocalState = (
         originalPriceIdr: product.originalPriceIdr,
         isCustomizable: product.isCustomizable,
         requiresCar: product.requiresCar === true,
+        shipsNationwide: product.shipsNationwide === true,
+        shippingWeightG: product.shippingWeightG ?? 1000,
+        stockQty: product.stockQty ?? null,
       }
     })
 
