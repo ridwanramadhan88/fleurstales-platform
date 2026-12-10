@@ -24,6 +24,8 @@ export interface ImageDropInputProps {
   editorTitle?: string
   dropHint?: string
   previewAlt?: string
+  /** Small dashed "add" tile instead of the square drop zone (extra catalog slides). */
+  compact?: boolean
 }
 
 const MAX_SOURCE_FILE_BYTES = 10 * 1024 * 1024
@@ -43,6 +45,7 @@ export const ImageDropInput: FC<ImageDropInputProps> = ({
   editorTitle = 'Potong foto produk',
   dropHint = 'Potong ke rasio 1:1 sebelum digunakan',
   previewAlt,
+  compact = false,
 }) => {
   const [isDragActive, setIsDragActive] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -172,12 +175,12 @@ export const ImageDropInput: FC<ImageDropInputProps> = ({
             setIsDragActive(false)
             void openFile(event.dataTransfer.files?.[0])
           }}
-          className={`flex aspect-square w-full max-w-[220px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed px-3 text-center transition ${isDragActive ? 'border-primary bg-primary/5' : 'border-border bg-muted hover:border-primary/40 hover:bg-accent/40'}`}
+          className={`flex ${compact ? 'h-20' : 'aspect-square'} w-full max-w-[220px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed px-3 text-center transition ${isDragActive ? 'border-primary bg-primary/5' : 'border-border bg-muted hover:border-primary/40 hover:bg-accent/40'}`}
         >
-          {isDragActive ? <UploadCloud className="size-6 text-primary" /> : <ImageOff className="size-6 text-muted-foreground" />}
-          <p className="text-2xs font-medium text-foreground">Tarik & lepas gambar</p>
-          <p className="text-2xs text-muted-foreground">{dropHint}</p>
-          <p id="catalog-image-requirements" className="text-2xs text-muted-foreground">800×800 JPEG · maksimal 100 KB</p>
+          {isDragActive ? <UploadCloud className="size-6 text-primary" /> : compact ? <UploadCloud className="size-5 text-muted-foreground" /> : <ImageOff className="size-6 text-muted-foreground" />}
+          <p className="text-2xs font-medium text-foreground">{compact ? '+ Tambah foto' : 'Tarik & lepas gambar'}</p>
+          {!compact && <p className="text-2xs text-muted-foreground">{dropHint}</p>}
+          {!compact && <p id="catalog-image-requirements" className="text-2xs text-muted-foreground">800×800 JPEG · maksimal 100 KB</p>}
         </div>
       )}
 

@@ -71,6 +71,24 @@ describe('Storefront variant images', () => {
     ])
   })
 
+  it('shows every catalog photo as a slide before the size photos', () => {
+    const withSlides: CatalogProduct = {
+      ...product,
+      images: [
+        { id: 'base', url: 'https://example.com/base.jpg', sortOrder: 0, isPrimary: true },
+        { id: 'slide-2', url: 'https://example.com/slide-2.jpg', sortOrder: 1, isPrimary: false },
+        { id: 'slide-3', url: 'https://example.com/slide-3.jpg', sortOrder: 2, isPrimary: false },
+      ],
+    }
+    expect(getStorefrontProductDetailGallery(withSlides).map((item) => [item.kind, item.url])).toEqual([
+      ['catalog', 'https://example.com/base.jpg'],
+      ['catalog', 'https://example.com/slide-2.jpg'],
+      ['catalog', 'https://example.com/slide-3.jpg'],
+      ['variant', 'https://example.com/small.jpg'],
+      ['variant', 'https://example.com/large.jpg'],
+    ])
+  })
+
   it('uses variant-owned photos when present', () => {
     expect(getStorefrontVariantGallery(product, product.variants[0])).toEqual([
       'https://example.com/small.jpg',

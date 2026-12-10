@@ -89,7 +89,7 @@ describe('Catalog Product Editor UX regressions', () => {
     expect(imageFieldSource).toContain("kind?: 'catalog' | 'variant'")
     expect(imageFieldSource).toContain("const inputLabel = isVariant ? 'Foto varian ukuran' : 'Foto katalog default'")
     expect(imageFieldSource).toContain('Maksimal 1 foto untuk ukuran ini.')
-    expect(imageFieldSource).toContain('Ini menjadi foto default katalog')
+    expect(imageFieldSource).toContain('Foto pertama menjadi foto default katalog')
     expect(variantDialogSource).toContain('kind="variant"')
     expect(detailsSource).toContain('kind="catalog"')
     expect(imageDropSource).toContain('Tarik & lepas gambar')

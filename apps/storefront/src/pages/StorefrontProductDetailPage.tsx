@@ -302,7 +302,7 @@ export const StorefrontProductDetailPage: FC<Props> = ({
                         className={"storefront-gallery-dot " + (
                           index === activeImageIndex ? "storefront-gallery-dot--active" : ""
                         )}
-                        aria-label={item.variantId ? "View " + (item.size ?? "variant") + " product image" : "View catalog default image"}
+                        aria-label={item.variantId ? "View " + (item.size ?? "variant") + " product image" : index === 0 ? "View catalog default image" : "View product image " + (index + 1)}
                         aria-pressed={index === activeImageIndex}
                       />
                     ))}

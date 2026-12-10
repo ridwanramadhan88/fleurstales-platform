@@ -22,7 +22,7 @@ export const getStorefrontProductGallery = (product: CatalogProduct): string[] =
 /**
  * Dedicated product-detail gallery.
  *
- * New Catalog ownership uses one default Catalog photo plus one photo per size
+ * New Catalog ownership uses the Catalog photos (default first, then extra slides) plus one photo per size
  * variant. The default Catalog photo is always first. Variant items retain
  * their variant identity so gallery navigation can update the size picker.
  */
@@ -30,9 +30,11 @@ export const getStorefrontProductDetailGallery = (
   product: CatalogProduct,
 ): StorefrontProductDetailGalleryItem[] => {
   const items: StorefrontProductDetailGalleryItem[] = []
-  const catalogImage = getStorefrontProductGallery(product)[0]
-
-  if (catalogImage) {
+  // Every catalog photo is a slide (first = default), followed by one photo per size.
+  const seen = new Set<string>()
+  for (const catalogImage of getStorefrontProductGallery(product)) {
+    if (seen.has(catalogImage)) continue
+    seen.add(catalogImage)
     items.push({ url: catalogImage, kind: 'catalog' })
   }
 
