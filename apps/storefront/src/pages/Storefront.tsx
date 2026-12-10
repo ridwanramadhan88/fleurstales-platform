@@ -38,6 +38,7 @@ import { pickHighlightedProducts, type MonthlyHighlight } from "../domain/monthl
 import { StorefrontHome } from "./StorefrontHome";
 import { StorefrontProductDetailPage } from "./StorefrontProductDetailPage";
 import { StorefrontCategoriesPage } from "./StorefrontCategoriesPage";
+import { trackAddToCart } from "../lib/metaPixel";
 import { projectStorefrontCatalog } from "../domain/storefrontCatalogProjectionDomain";
 import {
   STOREFRONT_INITIAL_PRODUCT_BATCH_SIZE,
@@ -571,6 +572,10 @@ export const StorefrontPage: FC = () => {
         },
       ];
     });
+    trackAddToCart(
+      { id: product.productId, name, category: product.category, priceIdr: unitPriceIdr },
+      requestedQuantity,
+    );
     setLastOrderNumber(null);
     if (!isCartOpen) {
       toast({ description: `Added ${name} to cart.` });

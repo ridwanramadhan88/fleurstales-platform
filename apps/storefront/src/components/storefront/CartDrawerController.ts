@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useDeliveryFee } from '../../hooks/useDeliveryFee'
 import { calculateOrderTotal, formatVoucherValue, validateVoucherCode } from '../../domain/voucherDomain'
 import {
@@ -33,6 +33,7 @@ import type { CustomerProfile } from '../../store/customerStoreTypes'
 import type { Voucher } from '../../store/voucherStore'
 import { createShippingRepository } from '../../data/shared/repositories'
 import type { ExpeditionQuote, ShippingZone } from '../../data/shared/contracts'
+import { trackInitiateCheckout, trackPurchase, type MetaPixelLine } from '../../lib/metaPixel'
 import {
   EMPTY_EXPEDITION_DRAFT,
   EXPEDITION_BRANCH_ID,
@@ -210,6 +211,24 @@ export const useCartDrawerController = (
     () => getStorefrontCartIssues(lines, catalogProducts, sizeGuideTemplates, sizeGuideTargets),
     [catalogProducts, lines, sizeGuideTargets, sizeGuideTemplates],
   )
+
+  // Meta Pixel: product codes (e.g. XMS-000002) identify cart contents.
+  const pixelLines = (): MetaPixelLine[] => lines.map((line) => ({
+    id: catalogProducts.find((product) => product.id === line.productId)?.productId ?? line.productId,
+    quantity: line.quantity,
+    unitPriceIdr: line.unitPriceIdr,
+  }))
+  const checkoutTrackedRef = useRef(false)
+  useEffect(() => {
+    if (step === 'cart' || step === 'summary') {
+      if (step === 'summary') checkoutTrackedRef.current = false
+      return
+    }
+    if (checkoutTrackedRef.current || lines.length === 0) return
+    checkoutTrackedRef.current = true
+    trackInitiateCheckout(pixelLines())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step])
   const cartHasUnavailableItems = cartIssues.length > 0
   const cartIssueMessage = firstStorefrontCartIssueMessage(cartIssues)
   const expeditionAvailable = useMemo(
@@ -648,6 +667,7 @@ export const useCartDrawerController = (
           discountIdr: order.discountIdr,
           grandTotalIdr: order.totalIdr,
         })
+        trackPurchase(order.orderNumber, pixelLines(), order.totalIdr)
         setPlacedOrderNumber(order.orderNumber)
         setDetailsError(null)
         onOrderPlaced(order.orderNumber)
@@ -753,6 +773,7 @@ export const useCartDrawerController = (
       discountIdr: resolved.discountIdr,
       grandTotalIdr: resolved.totalIdr,
     })
+    trackPurchase(order.orderNumber, pixelLines(), resolved.totalIdr)
     setPlacedOrderNumber(order.orderNumber)
     onOrderPlaced(order.orderNumber)
     setStep('summary')
