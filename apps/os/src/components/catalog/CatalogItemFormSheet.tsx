@@ -326,6 +326,9 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
     })
   }
 
+  // Ready-stock products shipped nationwide (artificial/hampers) have no flower recipe to prepare.
+  const recipeOptional = form.material !== 'fresh' && form.shipsNationwide
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
     if (isSaving) return
@@ -417,7 +420,7 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
         nextVariantErrorIndexes.add(index)
         hasVariantError = true
       }
-      if (row.status === 'active' && row.flowerRecipe.length === 0) {
+      if (row.status === 'active' && row.flowerRecipe.length === 0 && !recipeOptional) {
         nextErrors.push(label + ': varian aktif wajib memiliki minimal 1 item Resep Bunga.')
         nextVariantErrorIndexes.add(index)
         hasVariantError = true
@@ -618,6 +621,7 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
                     addVariant={addVariantRow}
                     removeVariant={removeVariantRow}
                     productName={form.name}
+                    recipeOptional={recipeOptional}
                     validationErrorIndexes={variantErrorIndexes}
                   />
                   </div>

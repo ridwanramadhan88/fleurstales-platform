@@ -29,7 +29,7 @@ const newSmall = (): VariantRow => ({
   flowerRecipe: [],
 })
 
-const renderEditor = (onApply = vi.fn()) => {
+const renderEditor = (onApply = vi.fn(), recipeOptional = false) => {
   render(
     <CatalogVariantEditorDialog
       open
@@ -38,6 +38,7 @@ const renderEditor = (onApply = vi.fn()) => {
       variantLabel="Atur varian · Small"
       sizeTemplate={chart}
       reservedSizeOptionIds={new Set()}
+      recipeOptional={recipeOptional}
       onApply={onApply}
     />,
   )
@@ -92,5 +93,16 @@ describe('Variant editor linear steps', () => {
     await user.click(screen.getByRole('button', { name: 'Lanjut' }))
     await user.click(screen.getByRole('button', { name: 'Kembali' }))
     expect(screen.getByPlaceholderText('Rp0')).toHaveValue(90000)
+  })
+
+  it('lets ready-stock (nationwide) products save without a flower recipe', async () => {
+    const user = userEvent.setup()
+    const onApply = renderEditor(vi.fn(), true)
+    await user.type(screen.getByPlaceholderText('Rp0'), '150000')
+    await user.click(screen.getByRole('button', { name: 'Lanjut' }))
+    await user.click(screen.getByRole('button', { name: 'Lewati' }))
+    await user.click(screen.getByRole('button', { name: /Simpan ukuran/ }))
+    expect(screen.queryByText('Varian aktif wajib memiliki minimal 1 item Resep Bunga.')).toBeNull()
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ price: '150000', flowerRecipe: [] }))
   })
 })
