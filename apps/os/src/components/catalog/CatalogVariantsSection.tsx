@@ -11,6 +11,7 @@ interface Props {
   addVariant: (variant?: VariantRow) => void
   removeVariant: (index: number) => void
   productName?: string
+  recipeOptional?: boolean
   validationErrorIndexes?: Set<number>
 }
 
@@ -47,6 +48,7 @@ export const CatalogVariantsSection: FC<Props> = ({
   addVariant,
   removeVariant,
   productName,
+  recipeOptional = false,
   validationErrorIndexes = EMPTY_VALIDATION_ERROR_INDEXES,
 }) => {
   const [editorTarget, setEditorTarget] = useState<EditorTarget | null>(null)
@@ -286,6 +288,7 @@ export const CatalogVariantsSection: FC<Props> = ({
           variant={editorTarget.variant}
           variantLabel={editorTarget.label}
           productName={productName}
+          recipeOptional={recipeOptional}
           sizeTemplate={sizeTemplate}
           reservedSizeOptionIds={reservedSizeOptionIds}
           onApply={(next) => {

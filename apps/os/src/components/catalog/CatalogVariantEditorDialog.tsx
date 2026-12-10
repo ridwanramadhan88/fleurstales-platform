@@ -14,6 +14,8 @@ interface Props {
   variant: VariantRow
   variantLabel: string
   productName?: string
+  /** Ready-stock products (ships nationwide, not fresh) need no flower recipe. */
+  recipeOptional?: boolean
   sizeTemplate?: CatalogSizeGuideTemplate
   reservedSizeOptionIds: Set<string>
   onApply: (variant: VariantRow) => void
@@ -44,6 +46,7 @@ export const CatalogVariantEditorDialog: FC<Props> = ({
   variant,
   variantLabel,
   productName,
+  recipeOptional = false,
   sizeTemplate,
   reservedSizeOptionIds,
   onApply,
@@ -103,7 +106,7 @@ export const CatalogVariantEditorDialog: FC<Props> = ({
 
   const recipeErrors = (): string[] => {
     const nextErrors: string[] = []
-    if (draft.status === 'active' && draft.flowerRecipe.length === 0) nextErrors.push('Varian aktif wajib memiliki minimal 1 item Resep Bunga.')
+    if (!recipeOptional && draft.status === 'active' && draft.flowerRecipe.length === 0) nextErrors.push('Varian aktif wajib memiliki minimal 1 item Resep Bunga.')
     draft.flowerRecipe.forEach((item, index) => {
       const quantity = Number.parseFloat(item.quantity)
       if (!item.flowerName.trim()) nextErrors.push('Bunga ' + (index + 1) + ': nama bunga wajib diisi.')
