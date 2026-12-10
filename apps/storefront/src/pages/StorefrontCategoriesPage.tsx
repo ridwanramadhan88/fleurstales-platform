@@ -11,6 +11,7 @@ import graduationCard from '../assets/storefront-occasions/graduation.svg'
 import congratulationsCard from '../assets/storefront-occasions/congratulations.svg'
 import condolenceCard from '../assets/storefront-occasions/condolence.svg'
 import anniversaryCard from '../assets/storefront-occasions/anniversary.svg'
+import christmasCard from '../assets/storefront-occasions/christmas.svg'
 import bouquetArrangementCard from '../assets/storefront-arrangements/bouquet.svg'
 import boxBasketVaseArrangementCard from '../assets/storefront-arrangements/box-basket-vase.svg'
 import standingFlowerArrangementCard from '../assets/storefront-arrangements/standing-flower.svg'
@@ -60,6 +61,8 @@ const tabs: Array<{ id: CategoryTab; label: string; mobileLabel?: string }> = [
 ]
 
 const occasionCards: ArtworkCardDefinition[] = [
+  // Seasonal: listed first while the Christmas moment is active or has products.
+  { name: 'Christmas', subtitle: 'Hampers, Rangkaian, & more', image: christmasCard, textColor: '#fbf9ef' },
   { name: 'General Gifting', subtitle: 'Bouquet, Vase, & more', image: generalGiftingCard, textColor: '#fbf9ef' },
   { name: 'Birthday', subtitle: 'Cake, Bouquet, & more', image: birthdayCard, textColor: '#fbf9ef' },
   { name: 'Wedding', subtitle: 'Bridal Bouquet, Omakase', image: weddingCard, textColor: '#fbf9ef' },
