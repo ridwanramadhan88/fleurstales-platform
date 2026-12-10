@@ -43,7 +43,7 @@ describe('catalog variant foundation', () => {
     expect(product.isActive).toBe(false)
   })
 
-  it('keeps only the explicitly configured size variants and one photo per ownership level', () => {
+  it('keeps only the explicitly configured size variants, catalog slides and one photo per size', () => {
     const image = (id: string, url: string, sortOrder: number) => ({
       id,
       url,
@@ -85,7 +85,7 @@ describe('catalog variant foundation', () => {
     }, 'BDY', [], [])
 
     expect(product.variants.map((variant) => variant.sizeOptionId)).toEqual(['medium', 'large'])
-    expect(product.images).toHaveLength(1)
+    expect((product.images ?? []).map((img) => img.url)).toEqual(['https://example.test/catalog-1.jpg', 'https://example.test/catalog-2.jpg'])
     expect(product.variants[0].images).toHaveLength(1)
     expect(product.variants[1].images).toHaveLength(1)
     expect(product.variants[0].flowerRecipe?.[0]?.quantity).toBe(18)

@@ -50,13 +50,15 @@ describe('Catalog scale and Product Editor workflow', () => {
     expect(controller).toContain('setProductSizeChart(productId, sizeChart.sizeTemplateId)')
   })
 
-  it('keeps single-image Catalog controls explicit and touch-safe', () => {
+  it('keeps Catalog image controls explicit and touch-safe (one per variant, slides for the catalog)', () => {
     const images = read('src/components/catalog/CatalogProductImagesField.tsx')
     const imageDomain = read('src/domain/catalogImageDomain.ts')
     const input = read('src/components/catalog/ImageDropInput.tsx')
 
     expect(imageDomain).toContain('CATALOG_EDITOR_IMAGE_MAX_COUNT = 1')
-    expect(images).toContain('{ordered.length}/{CATALOG_EDITOR_IMAGE_MAX_COUNT}')
+    expect(imageDomain).toContain('CATALOG_EDITOR_PRODUCT_IMAGE_MAX_COUNT = CATALOG_IMAGE_MAX_COUNT')
+    expect(images).toContain('{ordered.length}/{maxCount}')
+    expect(images).toContain('Foto slide tambahan')
     expect(images).toContain('Foto katalog default')
     expect(images).toContain('Foto varian ukuran')
     expect(input).toContain('aria-label={`${label}: pilih atau tarik gambar`}')

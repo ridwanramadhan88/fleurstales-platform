@@ -15,7 +15,7 @@ import { ActionFooter } from '../ui/action-footer'
 import { ConfirmActionDialog } from '../ui/confirm-action-dialog'
 import { FormSection, ValidationSummary } from '../ui/form-patterns'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs'
-import { CATALOG_EDITOR_IMAGE_MAX_COUNT, getCatalogProductImageAliases, normalizeCatalogProductImages } from '../../domain/catalogImageDomain'
+import { CATALOG_EDITOR_IMAGE_MAX_COUNT, CATALOG_EDITOR_PRODUCT_IMAGE_MAX_COUNT, getCatalogProductImageAliases, normalizeCatalogProductImages } from '../../domain/catalogImageDomain'
 
 type SaveResult = boolean | void | Promise<boolean | void>
 
@@ -481,7 +481,7 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
     const collection = form.collectionSeries.trim()
     // Customers see exactly the typed name; Collection / Series only groups products.
     const customerFacingName = form.name.trim()
-    const normalizedImages = form.images.slice(0, CATALOG_EDITOR_IMAGE_MAX_COUNT).map((image, index) => ({
+    const normalizedImages = form.images.slice(0, CATALOG_EDITOR_PRODUCT_IMAGE_MAX_COUNT).map((image, index) => ({
       ...image,
       altText: customerFacingName,
       sortOrder: index,
