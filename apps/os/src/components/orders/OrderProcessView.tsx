@@ -12,6 +12,7 @@ import { OrderDeliveryDestination } from './OrderDeliveryDestination'
 import { useUserStore } from '../../store/userStore'
 import { useEffect, useState, type FC } from 'react'
 import { Check, MessageCircle, Package2, X } from 'lucide-react'
+import { EXPEDITION_COURIER_LABEL } from '../../domain/orderShipmentDomain'
 import { useBilingualCopy } from '../../i18n/bilingualCopy'
 import { addDays, getLocalDateString, nowInJakarta } from '../../domain/orderTimingDomain'
 import { getOrderPriority, isOrderFullyPaid, type OrderWorkStage } from '../../domain/orderWorkStageDomain'
@@ -81,6 +82,8 @@ export const OrderProcessView: FC<{ viewModel: OrderDetailsViewModel; onShowFull
   useEffect(() => { setViewStep(current) }, [current, order.orderNumber])
 
   const isDelivery = order.fulfillment === 'delivery'
+  const isExpedition = order.deliveryMethod === 'expedition'
+  const courierLabel = order.shippingCourier ? EXPEDITION_COURIER_LABEL[order.shippingCourier] : copy('Expedition', 'Ekspedisi')
   const paid = isOrderFullyPaid(order)
   const method = order.paymentChannel === 'qris' ? 'QRIS' : order.paymentMethod === 'cash' ? copy('Cash', 'Tunai') : order.paymentMethod === 'transfer' ? 'Transfer' : copy('Not chosen', 'Belum dipilih')
   const florist = order.florist?.trim()
@@ -95,12 +98,12 @@ export const OrderProcessView: FC<{ viewModel: OrderDetailsViewModel; onShowFull
     return `${item.quantity > 1 ? `${item.quantity}× ` : ''}${display?.name || item.productName || copy('Custom order', 'Pesanan khusus')}`
   }).join(', ')
 
-  const handoverLabel = isDelivery ? copy('Send', 'Kirim') : copy('Hand over', 'Serahkan')
+  const handoverLabel = isExpedition ? copy('Pack & ship', 'Kemas & kirim') : isDelivery ? copy('Send', 'Kirim') : copy('Hand over', 'Serahkan')
   const steps: Array<{ n: Step; title: string; short?: string; sub: string }> = [
     { n: 1, title: copy('Payment', 'Pembayaran'), short: copy('Pay', 'Bayar'), sub: paid ? copy(`Paid, ${method}`, `Lunas, ${method}`) : copy('Not paid yet', 'Belum lunas') },
-    { n: 2, title: copy('Florist', 'Perangkai'), sub: florist ?? copy('Not chosen', 'Belum dipilih') },
-    { n: 3, title: copy('Arranging', 'Dirangkai'), sub: current > 3 ? copy('Ready', 'Siap') : order.finishPhotoUrl ? copy('Photo in', 'Foto masuk') : current === 3 ? copy('In progress', 'Sedang dikerjakan') : '' },
-    { n: 4, title: handoverLabel, sub: `${isDelivery ? copy('Delivery', 'Antar') : copy('Pickup', 'Ambil')} ${whenText(priority.scheduledAt, copy)}` },
+    { n: 2, title: copy('Florist', 'Perangkai'), sub: isExpedition ? copy('Ready stock', 'Stok siap') : florist ?? copy('Not chosen', 'Belum dipilih') },
+    { n: 3, title: copy('Arranging', 'Dirangkai'), sub: isExpedition ? copy('Not needed', 'Tidak perlu') : current > 3 ? copy('Ready', 'Siap') : order.finishPhotoUrl ? copy('Photo in', 'Foto masuk') : current === 3 ? copy('In progress', 'Sedang dikerjakan') : '' },
+    { n: 4, title: handoverLabel, sub: isExpedition ? `${courierLabel}${order.shippingTrackingNumber ? ` · ${order.shippingTrackingNumber}` : ''}` : `${isDelivery ? copy('Delivery', 'Antar') : copy('Pickup', 'Ambil')} ${whenText(priority.scheduledAt, copy)}` },
     { n: 5, title: copy('Done', 'Selesai'), sub: isFinished ? (order.status === 'picked_up' ? copy('Picked up', 'Sudah diambil') : copy('Delivered', 'Terkirim')) : copy('Ask for a review', 'Minta ulasan') },
   ]
 
@@ -111,7 +114,7 @@ export const OrderProcessView: FC<{ viewModel: OrderDetailsViewModel; onShowFull
       case 'assign': return copy('Assign & start', 'Tugaskan & mulai')
       case 'arranging':
       case 'photo_in': return copy('Mark ready', 'Tandai siap')
-      case 'handover': return isDelivery ? copy('Start delivery', 'Mulai kirim') : copy('Complete pickup', 'Sudah diambil')
+      case 'handover': return isExpedition ? copy('Pack & ship', 'Kemas & kirim') : isDelivery ? copy('Start delivery', 'Mulai kirim') : copy('Complete pickup', 'Sudah diambil')
       case 'delivering': return copy('Mark delivered', 'Tandai terkirim')
       default: return ''
     }
@@ -295,7 +298,9 @@ export const OrderProcessView: FC<{ viewModel: OrderDetailsViewModel; onShowFull
                 <h3 className="text-xl font-semibold text-foreground">
                   {order.status === 'delivering'
                     ? copy('On the way', 'Sedang diantar')
-                    : isDelivery
+                    : isExpedition
+                      ? copy('Pack and hand to the courier', 'Kemas dan serahkan ke kurir')
+                      : isDelivery
                       ? copy('Send the order', 'Kirim pesanan')
                       : copy('Hand over to the customer', 'Serahkan ke pelanggan')}
                 </h3>
@@ -310,10 +315,22 @@ export const OrderProcessView: FC<{ viewModel: OrderDetailsViewModel; onShowFull
                   <div className="rounded-2xl bg-muted/60 p-4 text-sm">
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-1">
-                        <p className="font-semibold text-foreground">
+                        {order.deliveryProvider === 'expedition' && (
+                          <>
+                            <p className="font-semibold text-foreground">{courierLabel}{order.shippingTrackingNumber ? ` · ${copy('Resi', 'Resi')} ${order.shippingTrackingNumber}` : ''}</p>
+                            {typeof order.deliveryActualCostIdr === 'number' && (
+                              <p className="text-muted-foreground">
+                                {copy('Real cost', 'Ongkos asli')} Rp {formatter.format(order.deliveryActualCostIdr)}
+                                {' · '}
+                                {copy('Charged', 'Ditagih')} Rp {formatter.format(order.deliveryFeeIdr ?? 0)}
+                              </p>
+                            )}
+                          </>
+                        )}
+                        {order.deliveryProvider !== 'expedition' && <p className="font-semibold text-foreground">
                           {order.deliveryProvider === 'gojek' ? 'Gojek' : copy('Internal courier', 'Kurir internal')}
                           {order.deliveryProvider === 'internal' && order.deliveryCourierName ? ` · ${order.deliveryCourierName}` : ''}
-                        </p>
+                        </p>}
                         {order.deliveryProvider === 'gojek' && typeof order.deliveryActualCostIdr === 'number' && (
                           <p className="text-muted-foreground">
                             {copy('Real cost', 'Ongkos asli')} Rp {formatter.format(order.deliveryActualCostIdr)}
@@ -327,7 +344,7 @@ export const OrderProcessView: FC<{ viewModel: OrderDetailsViewModel; onShowFull
                           </a>
                         )}
                       </div>
-                      {canEditDelivery && (order.status === 'ready' || order.status === 'delivering') && (
+                      {canEditDelivery && (order.status === 'ready' || order.status === 'delivering' || (isExpedition && order.status === 'confirmed')) && (
                         <button type="button" onClick={viewModel.onOpenShipmentEdit} className="shrink-0 text-xs font-semibold text-primary hover:underline">
                           {copy('Change', 'Ubah')}
                         </button>

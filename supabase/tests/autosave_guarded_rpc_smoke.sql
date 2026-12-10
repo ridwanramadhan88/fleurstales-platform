@@ -71,6 +71,7 @@ begin
       'verify_order_tracking_access',
       'submit_order_review',
       'quote_delivery_fee',
+      'quote_expedition_shipping',
       -- Read-only: this month's highlighted active product ids and a short note.
       'get_flower_of_the_month'
     );

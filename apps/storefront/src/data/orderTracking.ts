@@ -84,7 +84,13 @@ export interface PublicOrderTrackingDetails {
   deliveryLandmark?: string | null
   /** Gojek link, only while the order is on the way. */
   deliveryTrackingUrl?: string | null
-  deliveryProvider?: 'gojek' | 'internal' | null
+  deliveryProvider?: 'gojek' | 'internal' | 'expedition' | null
+  /** Kirim ekspedisi (JNE/J&T). */
+  deliveryMethod?: 'local' | 'expedition' | null
+  shippingCourier?: 'jne_reg' | 'jnt_ez' | null
+  shippingEtd?: string | null
+  /** Resi, only once the parcel is on its way. */
+  shippingTrackingNumber?: string | null
   deliveryLatitude?: number | null
   deliveryLongitude?: number | null
   scheduleDate?: string | null

@@ -257,6 +257,41 @@ export const StorefrontOrderTrackingPage: FC<StorefrontOrderTrackingPageProps> =
                     </section>
                   ) : null}
 
+                  {details.deliveryMethod === 'expedition' ? (
+                    <section className="rounded-[var(--sf-radius-card)] border border-[#00813f]/20 bg-[#00813f]/[0.055] p-4 sm:p-6">
+                      <p className="sf-label text-[#006f36]">Pengiriman {details.shippingCourier === 'jnt_ez' ? 'J&T EZ' : 'JNE REG'}</p>
+                      {details.shippingTrackingNumber ? (
+                        <>
+                          <div className="mt-2 flex flex-wrap items-center gap-3">
+                            <strong className="sf-type-4 font-medium tracking-wide">{details.shippingTrackingNumber}</strong>
+                            <button
+                              type="button"
+                              onClick={() => { void navigator.clipboard?.writeText(details.shippingTrackingNumber ?? '') }}
+                              className="sf-type-1 font-medium text-[#006f36] underline"
+                            >
+                              Salin resi
+                            </button>
+                          </div>
+                          <a
+                            href={details.shippingCourier === 'jnt_ez' ? 'https://jet.co.id/track' : 'https://www.jne.co.id/tracking-package'}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-3 inline-block sf-type-2 font-semibold text-[#006f36]"
+                          >
+                            Lacak di situs {details.shippingCourier === 'jnt_ez' ? 'J&T' : 'JNE'} →
+                          </a>
+                        </>
+                      ) : (
+                        <p className="mt-2 sf-type-2 text-black/60">
+                          Nomor resi muncul di sini setelah paket diserahkan ke kurir.
+                        </p>
+                      )}
+                      {details.shippingEtd ? (
+                        <p className="mt-2 sf-type-1 text-black/50">Estimasi sampai {details.shippingEtd} setelah dikirim.</p>
+                      ) : null}
+                    </section>
+                  ) : null}
+
                   {details.status === 'delivering' && details.deliveryTrackingUrl ? (
                     <a
                       href={details.deliveryTrackingUrl}

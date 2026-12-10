@@ -112,6 +112,17 @@ export interface BranchRow {
 }
 
 /** One static QRIS per branch, paid into the linked bank account. */
+export interface ShippingZoneRow {
+  id: string
+  name: string
+  sort_order: number
+  jne_reg_idr: number | null
+  jnt_ez_idr: number | null
+  etd_label: string
+  is_active: boolean
+  updated_at: string
+}
+
 export interface BranchQrisCodeRow {
   branch_id: string
   /** Legacy static image (pre 25 Nov 2026); null once cleaned up. */
@@ -397,7 +408,16 @@ export interface OrderRow {
   delivery_landmark?: string | null
   delivery_vehicle?: 'motor' | 'car' | null
   delivery_distance_km?: number | string | null
-  delivery_provider?: 'gojek' | 'internal' | null
+  delivery_provider?: 'gojek' | 'internal' | 'expedition' | null
+  delivery_method?: 'local' | 'expedition' | null
+  shipping_zone_id?: string | null
+  shipping_courier?: 'jne_reg' | 'jnt_ez' | null
+  shipping_city?: string | null
+  shipping_district?: string | null
+  shipping_postal_code?: string | null
+  shipping_weight_g?: number | null
+  shipping_etd?: string | null
+  shipping_tracking_number?: string | null
   delivery_courier_name?: string | null
   delivery_actual_cost_idr?: number | string | null
   delivery_tracking_url?: string | null
@@ -565,6 +585,7 @@ export interface Database {
       branches: TableDefinition<BranchRow>
       public_payment_accounts: TableDefinition<PublicPaymentAccountRow>
       branch_qris_codes: TableDefinition<BranchQrisCodeRow>
+      shipping_zones: TableDefinition<ShippingZoneRow>
       storefront_payment_settings: TableDefinition<StorefrontPaymentSettingsRow>
       occasions: TableDefinition<OccasionRow>
       arrangement_types: TableDefinition<ArrangementTypeRow>

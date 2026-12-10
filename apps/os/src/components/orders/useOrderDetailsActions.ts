@@ -77,7 +77,13 @@ export const useOrderDetailsActions = ({
       setFloristDialogMode('assign-and-process')
       return
     }
-    if (nextStatus === 'delivering' && order.fulfillment === 'delivery' && canRecordShipment && !order.deliveryProvider) {
+    if (nextStatus === 'delivering' && order.deliveryMethod === 'expedition'
+      && (order.paymentStatus !== 'paid' || (order.paidAmountIdr ?? 0) < order.totalIdr)) {
+      setShowPaymentGate(true)
+      return
+    }
+    if (nextStatus === 'delivering' && order.fulfillment === 'delivery' && canRecordShipment
+      && (!order.deliveryProvider || (order.deliveryMethod === 'expedition' && !order.shippingTrackingNumber))) {
       setShowShipmentDialog(true)
       return
     }
@@ -88,7 +94,8 @@ export const useOrderDetailsActions = ({
     runAdvance(order)
   }
 
-  const shipmentDialogMode: 'start' | 'edit' = order.status === 'ready' ? 'start' : 'edit'
+  const shipmentDialogMode: 'start' | 'edit' =
+    order.status === 'ready' || (order.deliveryMethod === 'expedition' && order.status === 'confirmed') ? 'start' : 'edit'
 
   const onShipmentSaved = (result: SaveOrderShipmentResult) => {
     setShowShipmentDialog(false)
@@ -100,6 +107,8 @@ export const useOrderDetailsActions = ({
       deliveryCourierName: result.deliveryCourierName ?? undefined,
       deliveryActualCostIdr: result.deliveryActualCostIdr ?? undefined,
       deliveryTrackingUrl: result.deliveryTrackingUrl ?? undefined,
+      shippingCourier: result.shippingCourier ?? order.shippingCourier,
+      shippingTrackingNumber: result.shippingTrackingNumber ?? undefined,
     })
   }
 
