@@ -31,6 +31,16 @@ import { getCustomerVisiblePaymentAccounts } from '../../domain/settings/payment
 import { firstStorefrontCartIssueMessage, getStorefrontCartIssues, type StorefrontCartIssue } from '../../domain/storefrontCartAvailabilityDomain'
 import type { CustomerProfile } from '../../store/customerStoreTypes'
 import type { Voucher } from '../../store/voucherStore'
+import { createShippingRepository } from '../../data/shared/repositories'
+import type { ExpeditionQuote, ShippingZone } from '../../data/shared/contracts'
+import {
+  EMPTY_EXPEDITION_DRAFT,
+  EXPEDITION_BRANCH_ID,
+  cartShipsNationwide,
+  toExpeditionInput,
+  validateExpeditionDraft,
+  type ExpeditionDraft,
+} from '../../domain/expeditionDomain'
 
 type CheckoutStep = 'cart' | 'details' | 'review' | 'summary'
 type PaymentMethod = 'cash' | 'transfer'
@@ -55,6 +65,16 @@ export interface CartDrawerViewModel extends CartDrawerProps {
   branchHoursLabel: string
   isDateUnavailable: (date: Date) => boolean
   fulfillment: 'delivery' | 'pickup'
+  /** Kirim ekspedisi (JNE/J&T) — a delivery order sent from the Kedamaian branch. */
+  expedition: boolean
+  /** Every cart product may be sent across Indonesia. */
+  expeditionAvailable: boolean
+  expeditionDraft: ExpeditionDraft
+  updateExpeditionDraft: (patch: Partial<ExpeditionDraft>) => void
+  shippingZones: ShippingZone[]
+  expeditionQuote: ExpeditionQuote | null
+  expeditionQuoteError: string | null
+  expeditionQuoteLoading: boolean
   deliveryDate: string
   deliveryTime: string
   deliveryAddress: string
@@ -95,7 +115,7 @@ export interface CartDrawerViewModel extends CartDrawerProps {
   setBirthday: (value: string) => void
   setShowBirthdayField: (value: boolean) => void
   setBranch: (value: BranchId) => void
-  handleFulfillmentChange: (value: 'delivery' | 'pickup') => void
+  handleFulfillmentChange: (value: 'delivery' | 'pickup' | 'expedition') => void
   setDeliveryDate: (value: string) => void
   setDeliveryTime: (value: string) => void
   setDeliveryAddress: (value: string) => void
@@ -128,6 +148,12 @@ export const useCartDrawerController = (
   const activeBranches = useMemo(() => branches.filter((item) => item.isActive), [branches])
   const [branch, setBranch] = useState<BranchId>('')
   const [fulfillment, setFulfillment] = useState<'delivery' | 'pickup'>('delivery')
+  const [expedition, setExpedition] = useState(false)
+  const [expeditionDraft, setExpeditionDraft] = useState<ExpeditionDraft>(EMPTY_EXPEDITION_DRAFT)
+  const [shippingZones, setShippingZones] = useState<ShippingZone[]>([])
+  const [expeditionQuote, setExpeditionQuote] = useState<ExpeditionQuote | null>(null)
+  const [expeditionQuoteError, setExpeditionQuoteError] = useState<string | null>(null)
+  const [expeditionQuoteLoading, setExpeditionQuoteLoading] = useState(false)
   const [deliveryDate, setDeliveryDate] = useState('')
   const [deliveryTime, setDeliveryTime] = useState('')
   const [deliveryAddress, setDeliveryAddress] = useState('')
@@ -186,6 +212,10 @@ export const useCartDrawerController = (
   )
   const cartHasUnavailableItems = cartIssues.length > 0
   const cartIssueMessage = firstStorefrontCartIssueMessage(cartIssues)
+  const expeditionAvailable = useMemo(
+    () => cartShipsNationwide(lines, catalogProducts) && activeBranches.some((item) => item.id === EXPEDITION_BRANCH_ID),
+    [activeBranches, catalogProducts, lines],
+  )
   const selectedBranch = activeBranches.find((item) => item.id === branch) ?? null
   const bankAccounts = getCustomerVisiblePaymentAccounts(paymentMethodSettings, selectedBranch?.id)
   useEffect(() => {
@@ -202,7 +232,7 @@ export const useCartDrawerController = (
   const availableTimeSlots = getStorefrontAvailableTimeSlots(selectedBranch, deliveryDate)
   const branchHoursLabel = deliveryDate ? describeBranchHoursForDate(selectedBranch, deliveryDate) : 'Select a date to see branch hours.'
   const isDateUnavailable = (date: Date) => isStorefrontDateUnavailable(selectedBranch, date)
-  const deliveryTariffEnabled = fulfillment === 'delivery' && sharedData.enabled && selectedBranch?.deliveryTariff?.enabled === true
+  const deliveryTariffEnabled = fulfillment === 'delivery' && !expedition && sharedData.enabled && selectedBranch?.deliveryTariff?.enabled === true
   const deliveryFee = useDeliveryFee({
     enabled: deliveryTariffEnabled,
     branchId: branch,
@@ -216,7 +246,91 @@ export const useCartDrawerController = (
       : { tariffEnabled: false, feeIdr: 0 },
   })
   const tariffFeeIdr = deliveryTariffEnabled ? (deliveryFee.feeIdr ?? 0) : null
-  const deliveryFeeIdr = fulfillment === 'delivery' ? (tariffFeeIdr ?? selectedBranch?.deliveryFeeIdr ?? 15_000) : 0
+  const expeditionOption = expedition
+    ? expeditionQuote?.options.find((option) => option.courier === expeditionDraft.courier) ?? null
+    : null
+  const deliveryFeeIdr = expedition
+    ? (expeditionOption?.feeIdr ?? 0)
+    : fulfillment === 'delivery' ? (tariffFeeIdr ?? selectedBranch?.deliveryFeeIdr ?? 15_000) : 0
+
+  // Expedition: zones once, then a server quote whenever the zone or cart changes.
+  useEffect(() => {
+    if (!expedition || !sharedData.enabled || shippingZones.length > 0) return
+    let cancelled = false
+    createShippingRepository(sharedData.repositories.client).listZones()
+      .then((zones) => { if (!cancelled) setShippingZones(zones) })
+      .catch(() => { if (!cancelled) setExpeditionQuoteError('Shipping regions could not be loaded. Please try again.') })
+    return () => { cancelled = true }
+  }, [expedition, sharedData, shippingZones.length])
+
+  const expeditionItemsKey = lines.map((line) => `${line.productId}:${line.quantity}`).join('|')
+  useEffect(() => {
+    if (!expedition || !sharedData.enabled || !expeditionDraft.zoneId) {
+      setExpeditionQuote(null)
+      return
+    }
+    let cancelled = false
+    setExpeditionQuoteLoading(true)
+    setExpeditionQuoteError(null)
+    createShippingRepository(sharedData.repositories.client)
+      .quote({ zoneId: expeditionDraft.zoneId, items: lines.map((line) => ({ productId: line.productId, quantity: line.quantity })) })
+      .then((quote) => {
+        if (cancelled) return
+        setExpeditionQuote(quote)
+        setExpeditionDraft((current) => (
+          quote.options.some((option) => option.courier === current.courier)
+            ? current
+            : { ...current, courier: quote.options[0]?.courier ?? '' }
+        ))
+        if (quote.options.length === 0) setExpeditionQuoteError('No courier serves this region yet. Please contact us on WhatsApp.')
+      })
+      .catch(() => {
+        if (cancelled) return
+        setExpeditionQuote(null)
+        setExpeditionQuoteError('The shipping fee could not be calculated. Please try again.')
+      })
+      .finally(() => { if (!cancelled) setExpeditionQuoteLoading(false) })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expedition, expeditionDraft.zoneId, expeditionItemsKey, sharedData])
+
+  // A cart that no longer ships nationwide falls back to local delivery.
+  useEffect(() => {
+    if (expedition && !expeditionAvailable) setExpedition(false)
+  }, [expedition, expeditionAvailable])
+
+  const updateExpeditionDraft = (patch: Partial<ExpeditionDraft>) =>
+    setExpeditionDraft((current) => ({ ...current, ...patch }))
+  const expeditionRecipient = {
+    name: deliveryDetails.sendToOther ? deliveryDetails.recipientName : customerName,
+    phone: deliveryDetails.sendToOther ? deliveryDetails.recipientPhone : whatsappNumber,
+  }
+  const expeditionError = () => validateExpeditionDraft({
+    draft: expeditionDraft,
+    address: deliveryAddress,
+    recipientName: expeditionRecipient.name,
+    recipientPhone: expeditionRecipient.phone,
+  }) ?? (expeditionQuoteLoading ? 'Calculating the shipping fee. Please wait a moment.' : null)
+    ?? (!expeditionOption ? (expeditionQuoteError ?? 'Please choose JNE or J&T.') : null)
+  // Base checks (name, phone, branch, date, time) without the map pin.
+  const validateDetails = () => expedition
+    ? validateStorefrontCheckoutDetails({ customerName, whatsappNumber, fulfillment: 'pickup', deliveryAddress, deliveryDetails, date: deliveryDate, time: deliveryTime, branch: selectedBranch }) ?? expeditionError()
+    : validateStorefrontCheckoutDetails({ customerName, whatsappNumber, fulfillment, deliveryAddress, deliveryDetails, date: deliveryDate, time: deliveryTime, branch: selectedBranch })
+  const buildDeliveryDetails = () => expedition
+    ? {
+        expedition: toExpeditionInput({
+          draft: expeditionDraft,
+          address: deliveryAddress,
+          recipientName: expeditionRecipient.name,
+          recipientPhone: expeditionRecipient.phone,
+        }),
+      }
+    : {
+        ...toDeliveryDetailsInput(deliveryDetails, { name: customerName, whatsappNumber }),
+        ...(deliveryTariffEnabled && deliveryFee.quoteId && deliveryFee.vehicle
+          ? { vehicle: deliveryFee.vehicle, quoteId: deliveryFee.quoteId }
+          : {}),
+      }
 
   const matchedCustomer = useMemo<CustomerProfile | null>(() => {
     // Public Storefront must never expose CRM lookup by phone number. Existing
@@ -323,6 +437,9 @@ export const useCartDrawerController = (
     setShowBirthdayField(false)
     setBranch('')
     setFulfillment('delivery')
+    setExpedition(false)
+    setExpeditionDraft(EMPTY_EXPEDITION_DRAFT)
+    setExpeditionQuote(null)
     setDeliveryDate('')
     setDeliveryTime('')
     setDeliveryAddress('')
@@ -340,7 +457,19 @@ export const useCartDrawerController = (
     setCheckoutIdempotencyKey(generateId('checkout-attempt'))
   }
 
-  const handleFulfillmentChange = (value: 'delivery' | 'pickup') => {
+  const handleFulfillmentChange = (value: 'delivery' | 'pickup' | 'expedition') => {
+    if (value === 'expedition') {
+      setExpedition(true)
+      setFulfillment('delivery')
+      setPaymentMethod('transfer')
+      if (branch !== EXPEDITION_BRANCH_ID) {
+        setBranch(EXPEDITION_BRANCH_ID)
+        setDeliveryDate('')
+        setDeliveryTime('')
+      }
+      return
+    }
+    setExpedition(false)
     setFulfillment(value)
     // Delivery orders must be paid by bank transfer (no cash-on-the-road
     // handling by couriers), so switching to delivery forces the payment
@@ -371,7 +500,7 @@ export const useCartDrawerController = (
       return
     }
     if (remoteCheckoutEnabled && sharedData.enabled) {
-      const error = validateStorefrontCheckoutDetails({ customerName, whatsappNumber, fulfillment, deliveryAddress, deliveryDetails, date: deliveryDate, time: deliveryTime, branch: selectedBranch })
+      const error = validateDetails()
       if (error) { setVoucherMessage(`Complete checkout details first. ${error}`); return }
       try {
         const quote = await sharedData.repositories.checkout.quoteOrder(buildQuoteRequest(code.trim())) as StorefrontCheckoutQuoteWithAutoPromo
@@ -424,16 +553,7 @@ export const useCartDrawerController = (
       setStep('cart')
       return
     }
-    const error = validateStorefrontCheckoutDetails({
-      customerName,
-      whatsappNumber,
-      fulfillment,
-      deliveryAddress,
-      deliveryDetails,
-      date: deliveryDate,
-      time: deliveryTime,
-      branch: selectedBranch,
-    })
+    const error = validateDetails()
     if (error) {
       setDetailsError(error)
       return
@@ -461,8 +581,8 @@ export const useCartDrawerController = (
       setStep('cart')
       return
     }
-    const validationError = validateStorefrontCheckoutDetails({ customerName, whatsappNumber, fulfillment, deliveryAddress, deliveryDetails, date: deliveryDate, time: deliveryTime, branch: selectedBranch })
-    const distanceError = deliveryTariffEnabled && deliveryFee.status !== 'ready'
+    const validationError = validateDetails()
+    const distanceError = !expedition && deliveryTariffEnabled && deliveryFee.status !== 'ready'
       ? (deliveryFee.error === 'OUT_OF_RANGE'
         ? 'This address is outside our delivery range. Please contact the branch on WhatsApp.'
         : deliveryFee.status === 'loading'
@@ -498,14 +618,7 @@ export const useCartDrawerController = (
         return { productId: line.productId, variantId: variantId ?? '', quantity: line.quantity }
       }),
       deliveryAddress: fulfillment === 'delivery' ? deliveryAddress.trim() || undefined : undefined,
-      deliveryDetails: fulfillment === 'delivery'
-        ? {
-            ...toDeliveryDetailsInput(deliveryDetails, { name: customerName, whatsappNumber }),
-            ...(deliveryTariffEnabled && deliveryFee.quoteId && deliveryFee.vehicle
-              ? { vehicle: deliveryFee.vehicle, quoteId: deliveryFee.quoteId }
-              : {}),
-          }
-        : undefined,
+      deliveryDetails: fulfillment === 'delivery' ? buildDeliveryDetails() : undefined,
       orderNote: orderNote.trim() || undefined,
       greetingMessage: greetingMessage.trim() || undefined,
       greetingCardName: greetingCardName.trim() || undefined,
@@ -667,6 +780,14 @@ export const useCartDrawerController = (
     branchHoursLabel,
     isDateUnavailable,
     fulfillment,
+    expedition,
+    expeditionAvailable,
+    expeditionDraft,
+    updateExpeditionDraft,
+    shippingZones,
+    expeditionQuote,
+    expeditionQuoteError,
+    expeditionQuoteLoading,
     deliveryDate,
     deliveryTime,
     deliveryAddress,

@@ -70,7 +70,7 @@ const STAGE_INFO: Record<OrderWorkStage, Omit<OrderWorkStageInfo, 'stage'>> = {
 type StageInput = Pick<
   OrderTableRow,
   'status' | 'paymentStatus' | 'paidAmountIdr' | 'totalIdr' | 'florist' | 'floristAssignedEmployeeId' | 'finishPhotoUrl'
->
+> & Partial<Pick<OrderTableRow, 'deliveryMethod'>>
 
 export const isOrderFullyPaid = (order: Pick<OrderTableRow, 'paymentStatus' | 'paidAmountIdr' | 'totalIdr'>): boolean =>
   order.paymentStatus === 'paid' && (order.paidAmountIdr ?? order.totalIdr) >= order.totalIdr
@@ -88,6 +88,8 @@ export const getOrderWorkStage = (order: StageInput): OrderWorkStage => {
       return 'confirm'
     case 'confirmed':
       if (!isOrderFullyPaid(order)) return 'payment'
+      // Kirim ekspedisi: ready stock, straight to packing and shipping.
+      if (order.deliveryMethod === 'expedition') return 'handover'
       return 'assign'
     case 'processing':
       return order.finishPhotoUrl ? 'photo_in' : 'arranging'

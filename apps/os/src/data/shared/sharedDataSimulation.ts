@@ -393,6 +393,11 @@ export const createSharedDataSimulation = (initialBundle: SharedDataBundleV1, op
       order.deliveryCourierEmployeeId = shipment.provider === 'internal' ? shipment.courierEmployeeId || undefined : undefined
       order.deliveryActualCostIdr = shipment.provider === 'gojek' ? shipment.actualCostIdr : undefined
       order.deliveryTrackingUrl = shipment.provider === 'gojek' ? shipment.trackingUrl?.trim() || undefined : undefined
+      if (shipment.provider === 'expedition') {
+        order.deliveryActualCostIdr = shipment.actualCostIdr
+        order.shippingCourier = shipment.courier ?? order.shippingCourier
+        order.shippingTrackingNumber = shipment.trackingNumber?.replace(/\s/g, '').toUpperCase()
+      }
       order.revision += 1
       order.updatedAt = now()
       emit()
@@ -404,6 +409,8 @@ export const createSharedDataSimulation = (initialBundle: SharedDataBundleV1, op
         deliveryCourierEmployeeId: order.deliveryCourierEmployeeId ?? null,
         deliveryActualCostIdr: order.deliveryActualCostIdr ?? null,
         deliveryTrackingUrl: order.deliveryTrackingUrl ?? null,
+        shippingCourier: order.shippingCourier ?? null,
+        shippingTrackingNumber: order.shippingTrackingNumber ?? null,
         financeRecorded: false,
         financeReason: 'SIMULATION',
       }

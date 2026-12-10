@@ -68,6 +68,26 @@ const AvailableTimeSelectField: FC<{
   )
 }
 
+/** Expedition parcels need a ship date only; the first free slot of that day is taken. */
+const ExpeditionShipTime: FC<{
+  branchId: string
+  date: string
+  openingSlots: string[]
+  value: string
+  onChange: (value: string) => void
+}> = ({ branchId, date, openingSlots, value, onChange }) => {
+  const { availableSlots, loading } = useOrderSlotAvailability({ branchId, date, openingSlots })
+  useEffect(() => {
+    if (loading) return
+    const first = availableSlots[0] ?? ''
+    if (value !== first && !(value && availableSlots.includes(value))) onChange(first)
+  }, [availableSlots, loading, onChange, value])
+  if (!date || loading || availableSlots.length > 0) return null
+  return <p className="sf-type-1 leading-4 text-black/55">We cannot ship on this date. Please pick another day.</p>
+}
+
+const formatRupiah = (value: number) => `Rp${value.toLocaleString('id-ID')}`
+
 export const DetailsStep: FC<CartDrawerViewModel> = ({
   customerName,
   whatsappNumber,
@@ -79,6 +99,14 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
   availableTimeSlots,
   isDateUnavailable,
   fulfillment,
+  expedition,
+  expeditionAvailable,
+  expeditionDraft,
+  updateExpeditionDraft,
+  shippingZones,
+  expeditionQuote,
+  expeditionQuoteError,
+  expeditionQuoteLoading,
   deliveryDate,
   deliveryTime,
   deliveryAddress,
@@ -196,8 +224,16 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
               Icon: PickupFillIcon,
               shapeClass: '[clip-path:polygon(4%_2%,99%_6%,97%_100%,1%_94%)]',
             },
+            ...(expeditionAvailable
+              ? [{
+                  id: 'expedition' as const,
+                  label: 'Ship across Indonesia',
+                  Icon: DeliveryFillIcon,
+                  shapeClass: '[clip-path:polygon(1%_3%,97%_1%,99%_97%,3%_99%)]',
+                }]
+              : []),
           ]).map(({ id, label, Icon, shapeClass }) => {
-            const active = fulfillment === id
+            const active = id === 'expedition' ? expedition : !expedition && fulfillment === id
             return (
               <button
                 key={id}
@@ -217,6 +253,11 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
           })}
         </div>
 
+        {expedition ? (
+          <p className="rounded-[var(--sf-radius-field)] bg-[#f0e6dd] px-3.5 py-3 sf-type-2">
+            Sent from Fleurstales Kedamaian, Bandar Lampung, by JNE or J&amp;T.
+          </p>
+        ) : (
         <Field label="Branch" required>
           <select
             value={branch}
@@ -229,6 +270,7 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
             ))}
           </select>
         </Field>
+        )}
 
       </CheckoutSection>
 
@@ -276,7 +318,98 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
         </CheckoutSection>
       )}
 
-      {fulfillment === 'delivery' && (
+      {expedition && (
+        <CheckoutSection title="Shipping address">
+          <Field id="checkoutShippingZone" label="Destination region" required>
+            <select
+              id="checkoutShippingZone"
+              value={expeditionDraft.zoneId}
+              onChange={(event) => updateExpeditionDraft({ zoneId: event.target.value })}
+              className={`${fieldClass} sf-branch-select`}
+            >
+              <option value="" disabled>Choose region</option>
+              {shippingZones.map((zone) => (
+                <option key={zone.id} value={zone.id}>{zone.name}</option>
+              ))}
+            </select>
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="checkoutShippingCity" label="City / regency" required>
+              <input
+                id="checkoutShippingCity"
+                autoComplete="address-level2"
+                value={expeditionDraft.city}
+                onChange={(event) => updateExpeditionDraft({ city: event.target.value })}
+                placeholder="e.g. Kota Bekasi"
+                className={fieldClass}
+              />
+            </Field>
+            <Field id="checkoutShippingDistrict" label="District" required>
+              <input
+                id="checkoutShippingDistrict"
+                autoComplete="address-level3"
+                value={expeditionDraft.district}
+                onChange={(event) => updateExpeditionDraft({ district: event.target.value })}
+                placeholder="e.g. Bekasi Selatan"
+                className={fieldClass}
+              />
+            </Field>
+          </div>
+          <Field id="checkoutShippingPostal" label="Postal code" required>
+            <input
+              id="checkoutShippingPostal"
+              autoComplete="postal-code"
+              inputMode="numeric"
+              maxLength={5}
+              value={expeditionDraft.postalCode}
+              onChange={(event) => updateExpeditionDraft({ postalCode: event.target.value.replace(/\D/g, '') })}
+              placeholder="5 digits"
+              className={fieldClass}
+            />
+          </Field>
+          <Field id="checkoutDeliveryAddress" label="Street address" required>
+            <textarea
+              id="checkoutDeliveryAddress"
+              name="street-address"
+              autoComplete="street-address"
+              value={deliveryAddress}
+              onChange={(event) => setDeliveryAddress(event.target.value)}
+              placeholder="Street, house number, RT/RW, village"
+              className={textareaClass}
+            />
+          </Field>
+          {expeditionDraft.zoneId && (
+            <Field label="Courier" required>
+              {expeditionQuoteLoading ? (
+                <p className="sf-type-2 text-black/55">Calculating the shipping fee…</p>
+              ) : expeditionQuote && expeditionQuote.options.length > 0 ? (
+                <div className="space-y-2">
+                  {expeditionQuote.options.map((option) => (
+                    <label key={option.courier} className="flex min-h-12 items-center gap-3 rounded-[var(--sf-radius-field)] bg-[#f0e6dd] px-3.5 py-3 sf-type-2">
+                      <input
+                        type="radio"
+                        name="checkoutCourier"
+                        checked={expeditionDraft.courier === option.courier}
+                        onChange={() => updateExpeditionDraft({ courier: option.courier })}
+                        className="size-[1.2rem] accent-[#00813f]"
+                      />
+                      <span className="flex-1 font-medium">{option.label}</span>
+                      <span className="text-black/55">{option.etd}</span>
+                      <span className="font-medium">{formatRupiah(option.feeIdr)}</span>
+                    </label>
+                  ))}
+                  <p className="sf-type-1 text-black/55">
+                    <span>Charged weight</span> {expeditionQuote.chargeableKg} kg
+                  </p>
+                </div>
+              ) : null}
+              {expeditionQuoteError && <p className="sf-type-1 leading-4 text-red-700">{expeditionQuoteError}</p>}
+            </Field>
+          )}
+        </CheckoutSection>
+      )}
+
+      {fulfillment === 'delivery' && !expedition && (
         <CheckoutSection title="Delivery address">
           <Field id="checkoutDeliveryAddress" label="Full address" required>
             <textarea
@@ -316,6 +449,29 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
         </CheckoutSection>
       )}
 
+      {expedition ? (
+        <CheckoutSection title="Ship date">
+          <Field label="Ship date" required>
+            <DatePickerField
+              value={deliveryDate}
+              onChange={setDeliveryDate}
+              placeholder="Pick date"
+              disabledDates={isDateUnavailable}
+              className={pickerClass}
+            />
+            <ExpeditionShipTime
+              branchId={branch}
+              date={deliveryDate}
+              openingSlots={availableTimeSlots}
+              value={deliveryTime}
+              onChange={setDeliveryTime}
+            />
+          </Field>
+          <p className="sf-type-1 text-black/55">
+            We hand the parcel to the courier on this date. Arrival follows the courier estimate.
+          </p>
+        </CheckoutSection>
+      ) : (
       <CheckoutSection title={fulfillment === 'delivery' ? 'Delivery schedule' : 'Pickup schedule'}>
         <div className="grid grid-cols-2 gap-3">
           <Field label={fulfillment === 'delivery' ? 'Delivery date' : 'Pickup date'} required>
@@ -338,6 +494,7 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
           </Field>
         </div>
       </CheckoutSection>
+      )}
 
       <CheckoutSection title="Greeting card">
         <Field label="Message">

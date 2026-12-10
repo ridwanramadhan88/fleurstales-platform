@@ -20,6 +20,7 @@ import { advanceOrderStatus, getNextStatus } from './orderTableWorkflow'
 import {
   buildReadyForDeliveryMessage,
   buildOnTheWayMessage,
+  expeditionMessageInfo,
   buildReadyForPickupMessage,
   buildReviewRequestMessage,
   buildWhatsAppLink,
@@ -291,7 +292,7 @@ export const useOrdersTableViewController = ({
     ? actionModal === 'review'
       ? buildReviewRequestMessage(actionOrder.customerName, actionOrder.orderNumber, readyTrackingUrl)
       : actionModal === 'delivering'
-        ? buildOnTheWayMessage(actionOrder.customerName, getProductName(actionOrder), readyTrackingUrl)
+        ? buildOnTheWayMessage(actionOrder.customerName, getProductName(actionOrder), readyTrackingUrl, expeditionMessageInfo(actionOrder))
       : actionOrder.fulfillment === 'pickup'
         ? buildReadyForPickupMessage(actionOrder.customerName, getProductName(actionOrder), actionOrder.branch, readyTrackingUrl)
         : buildReadyForDeliveryMessage(actionOrder.customerName, getProductName(actionOrder), readyTrackingUrl)

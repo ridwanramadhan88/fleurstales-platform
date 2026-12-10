@@ -8,6 +8,7 @@ import { toast } from '../../hooks/use-toast'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useHrStore } from '../../store/hrStore'
 import { isValidTrackingUrl } from '../../domain/orderShipmentDomain'
+import { OrderExpeditionShipmentDialog } from './OrderExpeditionShipmentDialog'
 
 interface Props {
   order: OrderTableRow
@@ -20,12 +21,18 @@ interface Props {
 
 const fieldClass = 'h-11 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20'
 
-/** Owner/Admin: how the order is sent, the real cost and the Gojek tracking link. */
-export const OrderShipmentDialog: FC<Props> = ({ order, open, mode, onClose, onSaved }) => {
+/** Owner/Admin: how the order is sent. Expedition orders get courier, resi and real cost. */
+export const OrderShipmentDialog: FC<Props> = (props) =>
+  props.order.deliveryMethod === 'expedition'
+    ? <OrderExpeditionShipmentDialog {...props} />
+    : <LocalShipmentDialog {...props} />
+
+/** Local delivery: Gojek (real cost, tracking link) or an internal courier. */
+const LocalShipmentDialog: FC<Props> = ({ order, open, mode, onClose, onSaved }) => {
   const copy = useBilingualCopy()
   const hasCourierAccount = useSettingsStore((state) =>
     Boolean(state.branches.find((branch) => branch.id === order.branch)?.courierPaymentAccountId))
-  const [provider, setProvider] = useState<'gojek' | 'internal'>(order.deliveryProvider ?? 'gojek')
+  const [provider, setProvider] = useState<'gojek' | 'internal'>(order.deliveryProvider === 'internal' ? 'internal' : 'gojek')
   const [cost, setCost] = useState(order.deliveryActualCostIdr ? String(order.deliveryActualCostIdr) : '')
   const [trackingUrl, setTrackingUrl] = useState(order.deliveryTrackingUrl ?? '')
   const [courierName, setCourierName] = useState(order.deliveryCourierName ?? '')

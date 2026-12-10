@@ -297,7 +297,18 @@ export interface OrderTableRow {
   /** How the order is sent (D3): Gojek or an internal courier. */
   /** Motor or Mobil, chosen by the customer. */
   deliveryVehicle?: 'motor' | 'car'
-  deliveryProvider?: 'gojek' | 'internal'
+  /** 'expedition' = Kirim ekspedisi (JNE/J&T) from the Kedamaian branch. */
+  deliveryMethod?: 'local' | 'expedition'
+  shippingZoneId?: string
+  shippingCourier?: 'jne_reg' | 'jnt_ez'
+  shippingCity?: string
+  shippingDistrict?: string
+  shippingPostalCode?: string
+  shippingWeightG?: number
+  shippingEtd?: string
+  /** Courier resi, shown to the customer once the parcel is on its way. */
+  shippingTrackingNumber?: string
+  deliveryProvider?: 'gojek' | 'internal' | 'expedition'
   deliveryCourierName?: string
   /** Real courier cost, Owner/Admin only. */
   deliveryActualCostIdr?: number

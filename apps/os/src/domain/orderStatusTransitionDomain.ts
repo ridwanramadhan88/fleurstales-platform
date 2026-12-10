@@ -95,8 +95,16 @@ const PICKUP_PIPELINE: OrderStatus[] = [
 /** Actual business completion occurs only when delivery/pickup is completed. */
 const COMPLETION_TIMESTAMP_STATUSES: OrderStatus[] = ['delivered', 'picked_up']
 
-const pipelineFor = (fulfillment: OrderFulfillment): OrderStatus[] =>
-  fulfillment === 'delivery' ? DELIVERY_PIPELINE : PICKUP_PIPELINE
+/** Kirim ekspedisi: confirmed at checkout, ready stock, no florist steps. */
+const EXPEDITION_PIPELINE: OrderStatus[] = ['confirmed', 'delivering', 'delivered']
+
+const pipelineFor = (
+  fulfillment: OrderFulfillment,
+  deliveryMethod?: OrderTableRow['deliveryMethod'],
+): OrderStatus[] =>
+  fulfillment === 'delivery'
+    ? deliveryMethod === 'expedition' ? EXPEDITION_PIPELINE : DELIVERY_PIPELINE
+    : PICKUP_PIPELINE
 
 const denied = (
   code: OrderStatusTransitionCode,
@@ -139,7 +147,7 @@ const validateNormalTransition = ({
     return denied('TERMINAL_STATUS', 'Cancelled and failed orders are immutable.')
   }
 
-  const pipeline = pipelineFor(order.fulfillment)
+  const pipeline = pipelineFor(order.fulfillment, order.deliveryMethod)
 
   if (nextStatus !== 'cancelled' && nextStatus !== 'failed' && !pipeline.includes(nextStatus)) {
     return denied(

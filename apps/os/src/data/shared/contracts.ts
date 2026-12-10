@@ -423,6 +423,17 @@ export interface SharedOrder {
   deliveryActualCostIdr?: number
   /** Gojek tracking link shown to the customer while on the way. */
   deliveryTrackingUrl?: string
+  /** 'expedition' = Kirim ekspedisi (JNE/J&T) from the Kedamaian branch. */
+  deliveryMethod?: 'local' | 'expedition'
+  shippingZoneId?: string
+  shippingCourier?: 'jne_reg' | 'jnt_ez'
+  shippingCity?: string
+  shippingDistrict?: string
+  shippingPostalCode?: string
+  shippingWeightG?: number
+  shippingEtd?: string
+  /** Courier resi, shown to the customer once the parcel is on its way. */
+  shippingTrackingNumber?: string
   deliveryShippedAt?: string
   /** Courier account (staff employee id) assigned to deliver this order. */
   deliveryCourierEmployeeId?: string
@@ -492,6 +503,46 @@ export interface DeliveryDetailsInput {
   /** Chosen vehicle and the distance quote it was priced from. */
   vehicle?: DeliveryVehicle
   quoteId?: string
+  /** Kirim ekspedisi (JNE/J&T) from the national-shipping branch; replaces pin and vehicle. */
+  expedition?: ExpeditionDetailsInput
+}
+
+export type ExpeditionCourier = 'jne_reg' | 'jnt_ez'
+
+export interface ExpeditionDetailsInput {
+  zoneId: string
+  courier: ExpeditionCourier
+  recipientName: string
+  recipientPhone: string
+  city: string
+  district: string
+  postalCode: string
+  address: string
+}
+
+export interface ShippingZone {
+  id: string
+  name: string
+  sortOrder: number
+  jneRegIdr: number | null
+  jntEzIdr: number | null
+  etdLabel: string
+}
+
+export interface ExpeditionQuoteOption {
+  courier: ExpeditionCourier
+  label: string
+  ratePerKgIdr: number
+  feeIdr: number
+  etd: string
+}
+
+export interface ExpeditionQuote {
+  zoneId: string
+  zoneName: string
+  weightG: number
+  chargeableKg: number
+  options: ExpeditionQuoteOption[]
 }
 
 export interface CreateStorefrontOrderInput {
@@ -587,7 +638,7 @@ export interface CreateInternalOrderResult {
   deduplicated: boolean
 }
 
-export type DeliveryProvider = 'gojek' | 'internal'
+export type DeliveryProvider = 'gojek' | 'internal' | 'expedition'
 
 export interface SaveOrderShipmentInput {
   provider: DeliveryProvider
@@ -599,6 +650,9 @@ export interface SaveOrderShipmentInput {
   trackingUrl?: string
   /** Internal courier: plain text name. */
   courierName?: string
+  /** Expedition only: resi (required) and courier (defaults to the customer's choice). */
+  trackingNumber?: string
+  courier?: 'jne_reg' | 'jnt_ez'
 }
 
 export interface SaveOrderShipmentResult {
@@ -609,6 +663,8 @@ export interface SaveOrderShipmentResult {
   deliveryCourierEmployeeId?: string | null
   deliveryActualCostIdr?: number | null
   deliveryTrackingUrl?: string | null
+  shippingCourier?: 'jne_reg' | 'jnt_ez' | null
+  shippingTrackingNumber?: string | null
   /** False when the cost could not be booked (e.g. no courier account yet). */
   financeRecorded: boolean
   financeReason?: string | null

@@ -34,8 +34,19 @@ export const buildOnTheWayMessage = (
   customerName: string,
   productName: string,
   trackingUrl: string,
+  expedition?: { courierLabel: string; trackingNumber?: string },
 ): string =>
-  `Hi kak ${customerName}, pesanan ${productName} sudah dalam perjalanan 🌸\nPantau status pengiriman dan lacak kurir di sini: ${trackingUrl}`
+  expedition
+    ? `Hi kak ${customerName}, pesanan ${productName} sudah dikirim lewat ${expedition.courierLabel} 🌸${expedition.trackingNumber ? `\nNo. resi: ${expedition.trackingNumber}` : ''}\nPantau status pengiriman di sini: ${trackingUrl}`
+    : `Hi kak ${customerName}, pesanan ${productName} sudah dalam perjalanan 🌸\nPantau status pengiriman dan lacak kurir di sini: ${trackingUrl}`
+
+/** Expedition details for the on-the-way WhatsApp, when the order is sent by JNE/J&T. */
+export const expeditionMessageInfo = (
+  order: { deliveryMethod?: 'local' | 'expedition'; shippingCourier?: 'jne_reg' | 'jnt_ez'; shippingTrackingNumber?: string },
+): { courierLabel: string; trackingNumber?: string } | undefined =>
+  order.deliveryMethod === 'expedition'
+    ? { courierLabel: order.shippingCourier === 'jnt_ez' ? 'J&T' : 'JNE', trackingNumber: order.shippingTrackingNumber }
+    : undefined
 
 export const buildReviewRequestMessage = (
   customerName: string,

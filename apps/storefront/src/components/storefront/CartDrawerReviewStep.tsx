@@ -33,6 +33,9 @@ export const ReviewStep: FC<CartDrawerViewModel> = ({
   greetingMessage,
   greetingCardName,
   fulfillment,
+  expedition,
+  expeditionDraft,
+  expeditionQuote,
   deliveryDate,
   deliveryTime,
   deliveryAddress,
@@ -78,7 +81,7 @@ export const ReviewStep: FC<CartDrawerViewModel> = ({
           </div>
         </ReviewSection>
 
-        <ReviewSection eyebrow="Fulfillment" title={fulfillment === 'delivery' ? 'Delivery' : 'Pickup'}>
+        <ReviewSection eyebrow="Fulfillment" title={expedition ? 'Ship across Indonesia' : fulfillment === 'delivery' ? 'Delivery' : 'Pickup'}>
           <div className="grid gap-3 sf-type-2 sm:grid-cols-2">
             <div className="flex items-start gap-3 rounded-[var(--sf-radius-field)] bg-[#f0e6dd] px-4 py-4">
               {fulfillment === 'delivery'
@@ -87,7 +90,7 @@ export const ReviewStep: FC<CartDrawerViewModel> = ({
               <div>
                 <p className="sf-type-3 font-medium leading-[1.1]">{selectedBranch?.name || 'Branch not selected'}</p>
                 <p className="mt-1.5 sf-type-2 leading-6 text-black/56">
-                  {deliveryDate ? formatDisplayDate(deliveryDate) : 'Date not selected'}{deliveryTime ? ` · ${deliveryTime}` : ''}
+                  {expedition ? <span>Ship date</span> : null}{expedition ? ' ' : ''}{deliveryDate ? formatDisplayDate(deliveryDate) : 'Date not selected'}{!expedition && deliveryTime ? ` · ${deliveryTime}` : ''}
                 </p>
               </div>
             </div>
@@ -101,7 +104,15 @@ export const ReviewStep: FC<CartDrawerViewModel> = ({
                     {deliveryDetails.sendToOther ? deliveryDetails.recipientPhone : whatsappNumber}
                   </p>
                   <p>{deliveryAddress}</p>
-                  {deliveryDetails.landmark.trim() ? <p>{deliveryDetails.landmark.trim()}</p> : null}
+                  {expedition ? (
+                    <>
+                      <p>{[expeditionDraft.district, expeditionDraft.city, expeditionQuote?.zoneName, expeditionDraft.postalCode].filter(Boolean).join(', ')}</p>
+                      {(() => {
+                        const option = expeditionQuote?.options.find((item) => item.courier === expeditionDraft.courier)
+                        return option ? <p className="font-medium text-black">{option.label} · {option.etd} · {expeditionQuote?.chargeableKg} kg</p> : null
+                      })()}
+                    </>
+                  ) : deliveryDetails.landmark.trim() ? <p>{deliveryDetails.landmark.trim()}</p> : null}
                 </div>
               </div>
             )}
@@ -247,7 +258,7 @@ export const ReviewStep: FC<CartDrawerViewModel> = ({
         <ReviewSection eyebrow="Order total">
           <div className="space-y-3 rounded-[var(--sf-radius-card)] bg-[#f0e6dd] px-4 py-5">
             <PriceRow label="Subtotal" value={formatIdr(itemsTotalIdr, formatter)} />
-            <PriceRow label={fulfillment === 'delivery' ? 'Delivery fee' : 'Pickup fee'} value={fulfillment === 'delivery' ? formatIdr(deliveryFeeIdr, formatter) : 'Free'} />
+            <PriceRow label={expedition ? 'Shipping fee' : fulfillment === 'delivery' ? 'Delivery fee' : 'Pickup fee'} value={fulfillment === 'delivery' ? formatIdr(deliveryFeeIdr, formatter) : 'Free'} />
             {discountIdr > 0 && <PriceRow label={appliedVoucherCode ? `Discount (${appliedVoucherCode})` : automaticPromoLabel ? `Discount (${automaticPromoLabel})` : 'Discount'} value={`-${formatIdr(discountIdr, formatter)}`} accent />}
             <div className="mt-4 flex items-end justify-between gap-4 border-t border-black/14 pt-4">
               <span className="sf-type-3 font-medium">Total to pay</span>

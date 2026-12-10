@@ -1,5 +1,7 @@
 import type {
   CreateInternalOrderInput,
+  ExpeditionQuote,
+  ShippingZone,
   CustomerBusinessMetric,
   CreateInternalOrderResult,
   SaveOrderDeliveryDetailsInput,
@@ -758,6 +760,15 @@ const mapOrder = (row: OrderWithItemsRow): SharedOrder => ({
   deliveryCourierName: optional(row.delivery_courier_name),
   deliveryActualCostIdr: row.delivery_actual_cost_idr == null ? undefined : Number(row.delivery_actual_cost_idr),
   deliveryTrackingUrl: optional(row.delivery_tracking_url),
+  deliveryMethod: row.delivery_method === 'expedition' ? 'expedition' : 'local',
+  shippingZoneId: optional(row.shipping_zone_id),
+  shippingCourier: row.shipping_courier ?? undefined,
+  shippingCity: optional(row.shipping_city),
+  shippingDistrict: optional(row.shipping_district),
+  shippingPostalCode: optional(row.shipping_postal_code),
+  shippingWeightG: row.shipping_weight_g ?? undefined,
+  shippingEtd: optional(row.shipping_etd),
+  shippingTrackingNumber: optional(row.shipping_tracking_number),
   deliveryShippedAt: optional(row.delivery_shipped_at),
   deliveryCourierEmployeeId: optional(row.delivery_courier_employee_id),
   deliveryProofPhotoPath: optional(row.delivery_proof_photo_path),
@@ -934,6 +945,31 @@ export const createStorefrontCheckoutRepository = (client: SupabaseHttpClient): 
       p_delivery_details: input.deliveryDetails ? asJson(input.deliveryDetails) : null,
     }
     return client.rpc<CreateStorefrontOrderResult>('create_storefront_order', args as unknown as Record<string, Json>)
+  },
+})
+
+export const createShippingRepository = (client: SupabaseHttpClient) => ({
+  async listZones(): Promise<ShippingZone[]> {
+    const rows = await client.select('shipping_zones', {
+      select: 'id,name,sort_order,jne_reg_idr,jnt_ez_idr,etd_label,is_active,updated_at',
+    })
+    return rows
+      .filter((row) => row.is_active)
+      .map((row) => ({
+        id: row.id,
+        name: row.name,
+        sortOrder: row.sort_order,
+        jneRegIdr: row.jne_reg_idr,
+        jntEzIdr: row.jnt_ez_idr,
+        etdLabel: row.etd_label,
+      }))
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+  },
+  async quote(input: { zoneId: string; items: Array<{ productId: string; quantity: number }> }): Promise<ExpeditionQuote> {
+    return client.rpc<ExpeditionQuote>('quote_expedition_shipping', {
+      p_items: input.items,
+      p_zone_id: input.zoneId,
+    })
   },
 })
 
