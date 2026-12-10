@@ -130,19 +130,19 @@ begin
 
   -- Expedition orders take only the expedition provider, with a resi.
   begin
-    perform public.save_order_shipment(v_order.id, v_order.revision, '{"provider":"gojek","actualCostIdr":"20000"}');
+    perform public.save_order_shipment_guarded(v_order.id, v_order.revision, '{"provider":"gojek","actualCostIdr":"20000"}');
     raise exception 'Gojek accepted for an expedition order';
   exception when invalid_parameter_value then null;
   end;
   begin
-    perform public.save_order_shipment(v_order.id, v_order.revision, '{"provider":"expedition","trackingNumber":"x","actualCostIdr":"28000"}');
+    perform public.save_order_shipment_guarded(v_order.id, v_order.revision, '{"provider":"expedition","trackingNumber":"x","actualCostIdr":"28000"}');
     raise exception 'Short resi accepted';
   exception when invalid_parameter_value then
     get stacked diagnostics v_message = message_text;
     if v_message <> 'EXPEDITION_TRACKING_NUMBER_INVALID' then raise exception 'Unexpected error: %', v_message; end if;
   end;
 
-  v_result := public.save_order_shipment(v_order.id, v_order.revision,
+  v_result := public.save_order_shipment_guarded(v_order.id, v_order.revision,
     '{"provider":"expedition","trackingNumber":"jx 1234 5678 90","actualCostIdr":"28000"}');
   if v_result->>'shippingTrackingNumber' <> 'JX1234567890' or v_result->>'shippingCourier' <> 'jnt_ez' then
     raise exception 'Shipment not saved: %', v_result;
