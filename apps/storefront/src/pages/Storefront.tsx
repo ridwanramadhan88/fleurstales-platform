@@ -530,6 +530,22 @@ export const StorefrontPage: FC = () => {
       return;
     }
 
+    let requestedQuantity = quantity;
+    if (typeof product.stockQty === "number") {
+      const inCart = cartLines
+        .filter((line) => line.productId === productId)
+        .reduce((sum, line) => sum + line.quantity, 0);
+      const available = product.stockQty - inCart;
+      if (available <= 0) {
+        toast({ description: product.stockQty <= 0 ? "This product is sold out." : "You already have all remaining stock in your cart." });
+        return;
+      }
+      if (requestedQuantity > available) {
+        requestedQuantity = available;
+        toast({ description: "Quantity adjusted to the remaining stock." });
+      }
+    }
+
     const lineId = resolvedVariant ? `${productId}__${resolvedVariant.id}` : productId;
     const unitPriceIdr = resolvedVariant?.price ?? getDisplayPriceIdr(product);
     const name = resolvedVariant ? `${product.name} (${resolvedVariant.size})` : product.name;
@@ -539,7 +555,7 @@ export const StorefrontPage: FC = () => {
       if (existing) {
         return previous.map((line) =>
           line.lineId === lineId
-            ? { ...line, quantity: line.quantity + quantity }
+            ? { ...line, quantity: line.quantity + requestedQuantity }
             : line,
         );
       }
@@ -551,7 +567,7 @@ export const StorefrontPage: FC = () => {
           variantId: resolvedVariant?.id,
           name,
           unitPriceIdr,
-          quantity,
+          quantity: requestedQuantity,
         },
       ];
     });
@@ -562,6 +578,19 @@ export const StorefrontPage: FC = () => {
   };
 
   const handleLineQuantityChange = (lineId: string, delta: number) => {
+    if (delta > 0) {
+      const line = cartLines.find((item) => item.lineId === lineId);
+      const product = line ? storefrontProducts.find((item) => item.id === line.productId) : undefined;
+      if (product && typeof product.stockQty === "number") {
+        const inCart = cartLines
+          .filter((item) => item.productId === product.id)
+          .reduce((sum, item) => sum + item.quantity, 0);
+        if (inCart + delta > product.stockQty) {
+          toast({ description: "You already have all remaining stock in your cart." });
+          return;
+        }
+      }
+    }
     setCartLines((previous) =>
       previous
         .map((line) =>

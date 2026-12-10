@@ -200,6 +200,51 @@ export const CatalogProductDetailsSection: FC<Props> = ({
           </span>
         </label>
 
+        <div className="space-y-3 rounded-xl border border-border/70 p-3 sm:col-span-2">
+          <label className="flex items-start gap-2">
+            <input
+              type="checkbox"
+              checked={form.material !== 'fresh' && form.shipsNationwide}
+              disabled={form.material === 'fresh'}
+              onChange={(event) => update('shipsNationwide', event.target.checked)}
+              className="mt-0.5 size-4"
+            />
+            <span className="text-xs">
+              <span className="font-semibold text-foreground">{tr('Ships across Indonesia', 'Bisa dikirim ke seluruh Indonesia')}</span>
+              <span className="block text-muted-foreground">
+                {form.material === 'fresh'
+                  ? tr('Fresh flowers cannot be sent by expedition.', 'Bunga segar tidak bisa dikirim lewat ekspedisi.')
+                  : tr('Customers can choose JNE or J&T at checkout.', 'Pelanggan bisa memilih JNE atau J&T saat checkout.')}
+              </span>
+            </span>
+          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {form.material !== 'fresh' && form.shipsNationwide ? (
+              <div className="space-y-1.5">
+                <label className={labelClass}>{tr('Shipping weight (grams)', 'Berat kirim (gram)')}</label>
+                <input
+                  inputMode="numeric"
+                  value={form.shippingWeightG}
+                  onChange={(event) => update('shippingWeightG', event.target.value.replace(/[^\d]/g, ''))}
+                  className={inputClass}
+                />
+                <p className="text-xs text-muted-foreground">{tr('Charged per started kilogram.', 'Ongkir dihitung per kg; di bawah 1.000 g tetap 1 kg.')}</p>
+              </div>
+            ) : null}
+            <div className="space-y-1.5">
+              <label className={labelClass}>{tr('Ready stock', 'Stok siap jual')}</label>
+              <input
+                inputMode="numeric"
+                value={form.stockQty}
+                placeholder={tr('Unlimited', 'Tidak dibatasi')}
+                onChange={(event) => update('stockQty', event.target.value.replace(/[^\d]/g, ''))}
+                className={inputClass}
+              />
+              <p className="text-xs text-muted-foreground">{tr('Empty = unlimited. Stock goes down with each order; 0 shows Sold out.', 'Kosong = tidak dibatasi. Berkurang otomatis tiap pesanan; 0 tampil Habis.')}</p>
+            </div>
+          </div>
+        </div>
+
         <div className="space-y-1.5 sm:col-span-2">
           <label className={labelClass}>Description</label>
           <textarea

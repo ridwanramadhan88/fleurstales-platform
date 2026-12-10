@@ -127,6 +127,12 @@ export interface SharedProduct {
   isActive: boolean
   /** Must be delivered by car (Owner decision 8, 8 Nov 2026). */
   requiresCar?: boolean
+  /** May be sent across Indonesia by expedition (never fresh flowers). */
+  shipsNationwide?: boolean
+  /** Chargeable expedition weight per unit, grams (default 1000). */
+  shippingWeightG?: number
+  /** Ready stock; null/undefined = unlimited. */
+  stockQty?: number | null
   promoLabel?: string
   originalPriceIdr?: number
   isCustomizable: boolean

@@ -121,6 +121,12 @@ export interface CatalogProduct {
   isCustomizable?: boolean
   /** Must be delivered by car (checkout locks Motor). */
   requiresCar?: boolean
+  /** May be sent across Indonesia by expedition (never fresh flowers). */
+  shipsNationwide?: boolean
+  /** Chargeable expedition weight per unit in grams (default 1000). */
+  shippingWeightG?: number
+  /** Ready stock; null/undefined = unlimited. */
+  stockQty?: number | null
 }
 
 export type NewCatalogProductInput = Omit<CatalogProduct, 'id' | 'productId' | 'variants'> & {

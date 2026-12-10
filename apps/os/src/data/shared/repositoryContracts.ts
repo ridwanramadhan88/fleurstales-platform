@@ -61,6 +61,15 @@ export interface CatalogAdminRepository extends CatalogReadRepository {
     products: SharedProduct[]
   }): Promise<SharedCatalogReplaceResult>
   replaceArrangementTypes(names: string[]): Promise<SharedArrangementTypesReplaceResult>
+  saveProductNationalShipping(input: {
+    productId: string
+    shipsNationwide: boolean
+    shippingWeightG: number
+  }): Promise<{ productId: string; shipsNationwide: boolean; shippingWeightG: number }>
+  setProductStock(input: {
+    productId: string
+    stockQty: number | null
+  }): Promise<{ productId: string; stockQty: number | null }>
   replaceFlowerRecipes(input: {
     baseRevision: number
     products: SharedProduct[]

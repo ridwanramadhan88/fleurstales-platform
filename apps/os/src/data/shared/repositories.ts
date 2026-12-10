@@ -208,6 +208,9 @@ const mapProduct = (
   orderType: optional(row.order_type),
   isFeatured: row.is_featured,
   requiresCar: row.requires_car ?? false,
+  shipsNationwide: row.ships_nationwide ?? false,
+  shippingWeightG: row.shipping_weight_g ?? 1000,
+  stockQty: row.stock_qty ?? null,
   isActive: row.is_active,
   promoLabel: optional(row.promo_label),
   originalPriceIdr: optional(row.original_price_idr),
@@ -344,6 +347,19 @@ export const createCatalogAdminRepository = (client: SupabaseHttpClient): Catalo
         'replace_catalog_snapshot',
         args as unknown as Record<string, Json>,
       )
+    },
+    async saveProductNationalShipping(input) {
+      return client.rpc<{ productId: string; shipsNationwide: boolean; shippingWeightG: number }>('save_product_national_shipping', {
+        p_product_id: input.productId,
+        p_ships_nationwide: input.shipsNationwide,
+        p_shipping_weight_g: input.shippingWeightG,
+      })
+    },
+    async setProductStock(input) {
+      return client.rpc<{ productId: string; stockQty: number | null }>('set_product_stock', {
+        p_product_id: input.productId,
+        p_stock_qty: input.stockQty,
+      })
     },
     async replaceFlowerRecipes(input) {
       return client.rpc<{ recipeCount: number }>('replace_catalog_flower_recipes', {
