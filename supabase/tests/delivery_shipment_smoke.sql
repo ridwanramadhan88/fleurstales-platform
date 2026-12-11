@@ -27,6 +27,10 @@ insert into private.operational_domain_state(domain, revision, snapshot, updated
 values ('finance', 1, '{"transactions":[],"customCategories":[],"categoryOverrides":[]}'::jsonb, now())
 on conflict (domain) do update set snapshot = '{"transactions":[],"customCategories":[],"categoryOverrides":[]}'::jsonb;
 
+-- The live database may already have a courier payment account for the
+-- branch (Owner set BCA on 11 Des); this test starts from none. Rolls back.
+update public.branches set courier_payment_account_id = null where id = 'Kedamaian';
+
 set local session_replication_role = replica;
 insert into public.orders(id, order_number, revision, customer_name_snapshot, source, fulfillment, status, branch_id,
   total_idr, items_subtotal_idr, discount_idr, delivery_fee_idr, payment_status, paid_amount_idr, payment_method,
