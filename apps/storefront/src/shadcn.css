@@ -5912,7 +5912,7 @@ html.dark .storefront-font .text-black {
   }
 }
 
-/* Seasonal (Christmas) shop: lookbook rail and falling snow. */
+/* Seasonal (Christmas) shop: lookbook carousel and falling snow. */
 .seasonal-snow {
   position: fixed;
   inset: 0;
@@ -5920,22 +5920,30 @@ html.dark .storefront-font .text-black {
   pointer-events: none;
 }
 
-.seasonal-lookbook {
-  --sf-page-gutter: 18px;
-  margin-top: 1.75rem;
+/* The banner sits above the lookbook so the lookbook fills its zigzag edge. */
+.storefront-shop-page .storefront-category-hero {
+  z-index: 1;
+}
+
+/* Full-bleed on mobile/tablet (same width as the banner) and tucked under the
+   banner's zigzag: the banner's deepest cut is 3.94% of its width. */
+.storefront-shop-page .seasonal-lookbook {
+  position: relative;
+  z-index: 0;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  margin-top: calc(-3.94vw - 1px) !important;
+  clip-path: polygon(0 0, 100% 0, 100% 97.4%, 68% 99.2%, 27% 96.6%, 0 98.6%);
+  background: #2b2b2b;
 }
 
 .seasonal-lookbook__rail {
   display: flex;
-  gap: 0.875rem;
-  margin-top: 1rem;
-  margin-inline: calc(var(--sf-page-gutter, 18px) * -1);
-  padding-inline: var(--sf-page-gutter, 18px);
-  padding-bottom: 0.5rem;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: var(--sf-page-gutter, 18px);
   scrollbar-width: none;
+  overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -5944,13 +5952,11 @@ html.dark .storefront-font .text-black {
 }
 
 .seasonal-lookbook__shot {
-  flex: 0 0 68%;
+  flex: 0 0 100%;
   aspect-ratio: 4 / 5;
   overflow: hidden;
   scroll-snap-align: start;
   background: #606060;
-  /* Same zigzag bottom edge as the product photo frame, scaled for a tile. */
-  clip-path: polygon(0 0, 100% 0, 100% 97%, 76.6% 100%, 35% 95.4%, 0 98%);
 }
 
 .seasonal-lookbook__shot img {
@@ -5958,25 +5964,67 @@ html.dark .storefront-font .text-black {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 500ms ease;
+  transition: transform 600ms ease;
 }
 
-.seasonal-lookbook__shot:hover img {
-  transform: scale(1.025);
+.seasonal-lookbook__dots {
+  position: absolute;
+  left: 50%;
+  bottom: 7%;
+  display: flex;
+  gap: 6px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.seasonal-lookbook__dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  transition: width 250ms ease, background 250ms ease;
+}
+
+.seasonal-lookbook__dots span.is-active {
+  width: 18px;
+  background: #fff;
+}
+
+.seasonal-lookbook__arrow {
+  display: none;
 }
 
 @media (min-width: 640px) {
-  .seasonal-lookbook { --sf-page-gutter: 28px; }
-  .seasonal-lookbook__shot { flex-basis: 40%; }
+  .seasonal-lookbook__shot { flex-basis: 50%; }
 }
 
+/* Desktop: as wide as the banner (inside the page container), three large
+   shots per view, arrows instead of dots. */
 @media (min-width: 1024px) {
-  .seasonal-lookbook { margin-top: 2.5rem; }
-  .seasonal-lookbook__rail {
-    gap: 1.25rem;
-    margin-inline: 0;
-    padding-inline: 0;
-    scroll-padding-inline: 0;
+  .storefront-shop-page .seasonal-lookbook {
+    width: auto;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: calc(-3.94% - 1px) !important;
   }
-  .seasonal-lookbook__shot { flex-basis: calc((100% - 3.75rem) / 4); }
+  .seasonal-lookbook__rail { gap: 0; }
+  .seasonal-lookbook__shot { flex-basis: calc(100% / 3); }
+  .seasonal-lookbook__shot:hover img { transform: scale(1.03); }
+  .seasonal-lookbook__dots { display: none; }
+  .seasonal-lookbook__arrow {
+    position: absolute;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 999px;
+    background: rgba(251, 249, 239, 0.92);
+    color: #b8202f;
+    transform: translateY(-50%);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  }
+  .seasonal-lookbook__arrow svg { width: 1.4rem; height: 1.4rem; }
+  .seasonal-lookbook__arrow--prev { left: 1.25rem; }
+  .seasonal-lookbook__arrow--next { right: 1.25rem; }
 }
