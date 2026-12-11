@@ -122,7 +122,9 @@ begin
     raise exception 'READY_STOCK_BRANCH_ONLY' using errcode = '22023';
   end if;
 
+  -- Expedition orders have their own gate (EXPEDITION_PAYMENT_REQUIRED_BEFORE_SHIPPING).
   if new.ready_stock
+     and new.delivery_method is distinct from 'expedition'
      and new.status = 'delivering'
      and old.status is distinct from 'delivering'
      and not (new.payment_status = 'paid' and coalesce(new.paid_amount_idr, 0) >= coalesce(new.total_idr, 0)) then
