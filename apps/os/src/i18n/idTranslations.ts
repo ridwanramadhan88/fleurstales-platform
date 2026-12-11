@@ -8,6 +8,7 @@
  */
 
 export const ID_EXACT_TRANSLATIONS: Record<string, string> = {
+  'Website sales': 'Penjualan website',
   // Common actions
   'Save': 'Simpan',
   'Save changes': 'Simpan perubahan',

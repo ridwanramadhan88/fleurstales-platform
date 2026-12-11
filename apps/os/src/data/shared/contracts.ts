@@ -537,6 +537,24 @@ export interface ExpeditionQuoteOption {
   etd: string
 }
 
+/** What the website sells (Owner toggles). Products are never changed by these. */
+export interface StorefrontCatalogSettings {
+  sellRegular: boolean
+  sellSeasonal: boolean
+  /** Occasions whose products are seasonal (e.g. Christmas). */
+  seasonalOccasionIds: string[]
+  hiddenOccasionIds: string[]
+  hiddenArrangementTypes: string[]
+}
+
+export const DEFAULT_STOREFRONT_CATALOG_SETTINGS: StorefrontCatalogSettings = {
+  sellRegular: true,
+  sellSeasonal: true,
+  seasonalOccasionIds: [],
+  hiddenOccasionIds: [],
+  hiddenArrangementTypes: [],
+}
+
 export interface ExpeditionQuote {
   zoneId: string
   zoneName: string

@@ -123,6 +123,17 @@ export interface ShippingZoneRow {
   updated_at: string
 }
 
+export interface StorefrontCatalogSettingsRow {
+  id: string
+  sell_regular: boolean
+  sell_seasonal: boolean
+  seasonal_occasion_ids: string[]
+  hidden_occasion_ids: string[]
+  hidden_arrangement_types: string[]
+  updated_at: string
+  updated_by: string | null
+}
+
 export interface BranchQrisCodeRow {
   branch_id: string
   /** Legacy static image (pre 25 Nov 2026); null once cleaned up. */
@@ -586,6 +597,7 @@ export interface Database {
       public_payment_accounts: TableDefinition<PublicPaymentAccountRow>
       branch_qris_codes: TableDefinition<BranchQrisCodeRow>
       shipping_zones: TableDefinition<ShippingZoneRow>
+      storefront_catalog_settings: TableDefinition<StorefrontCatalogSettingsRow>
       storefront_payment_settings: TableDefinition<StorefrontPaymentSettingsRow>
       occasions: TableDefinition<OccasionRow>
       arrangement_types: TableDefinition<ArrangementTypeRow>
