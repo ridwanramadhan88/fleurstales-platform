@@ -6061,10 +6061,13 @@ html.dark .storefront-font .text-black {
     clip-path: polygon(3.6% 0, 100% 0, 100% 100%, 28.6% 100%, 18.75% 64%, 26.8% 64%, 13.4% 34%, 21.4% 34%);
   }
   .storefront-category-hero__photo-banner .storefront-category-hero__graphic {
-    left: 30%;
+    top: auto;
+    right: auto;
+    left: 27%;
     bottom: -1%;
-    width: 19%;
+    width: 23%;
     height: auto;
+    aspect-ratio: 406 / 332;
     object-fit: contain;
   }
   /* One photo banner instead of the lookbook on desktop. */
