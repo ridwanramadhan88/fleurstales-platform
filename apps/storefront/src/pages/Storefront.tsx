@@ -41,6 +41,9 @@ import { StorefrontCategoriesPage } from "./StorefrontCategoriesPage";
 import { trackAddToCart } from "../lib/metaPixel";
 import { useStorefrontSalesSettings } from "../hooks/useStorefrontSalesSettings";
 import { applyStorefrontSalesSettings, getSingleOccasionOnSale } from "../domain/storefrontSalesDomain";
+import { SeasonalSnow } from "../components/storefront/SeasonalSnow";
+import { SeasonalLookbook, getSeasonalLookbookShots } from "../components/storefront/SeasonalLookbook";
+import { getCuratedLookbookShots } from "../components/storefront/seasonalLookbookAssets";
 import { projectStorefrontCatalog } from "../domain/storefrontCatalogProjectionDomain";
 import {
   STOREFRONT_INITIAL_PRODUCT_BATCH_SIZE,
@@ -110,6 +113,15 @@ export const StorefrontPage: FC = () => {
     return applyStorefrontSalesSettings(projected, categories, salesSettings);
   }, [categories, products, salesSettings, sizeGuideTargets, sizeGuideTemplates]);
   const storefrontProducts = salesView.products;
+  const salesLoading = salesSettings === null;
+  const seasonalOccasionNames = useMemo(() => {
+    const ids = new Set(salesSettings?.seasonalOccasionIds ?? []);
+    return new Set(categories.filter((category) => ids.has(category.id)).map((category) => category.name.trim().toLowerCase()));
+  }, [categories, salesSettings]);
+  const isSeasonalOccasion = useCallback(
+    (name: string | undefined | null) => Boolean(name) && seasonalOccasionNames.has(String(name).trim().toLowerCase()),
+    [seasonalOccasionNames],
+  );
   const singleOccasionOnSale = getSingleOccasionOnSale(salesView);
 
   const categoryNames = useMemo(
@@ -218,13 +230,33 @@ export const StorefrontPage: FC = () => {
     collectionFilter === "all" &&
     query.trim() === "";
 
+  // Seasonal range (e.g. Christmas): a lookbook replaces Featured Products, and it snows.
+  const seasonalShop =
+    categoryFilter !== "all" &&
+    isSeasonalOccasion(categoryFilter) &&
+    arrangementFilter === "all" &&
+    collectionFilter === "all" &&
+    query.trim() === "";
+  const lookbookShots = useMemo(
+    () => {
+      if (!seasonalShop) return [];
+      const curated = getCuratedLookbookShots(categoryFilter);
+      if (!curated) return getSeasonalLookbookShots(filteredProducts);
+      // Only link to products that are on sale; other photos open the product list.
+      const onSale = new Set(filteredProducts.map((product) => product.productId));
+      return curated.map((shot) => (shot.productId && onSale.has(shot.productId) ? shot : { ...shot, productId: "" }));
+    },
+    [categoryFilter, filteredProducts, seasonalShop],
+  );
+
   const featuredProducts = useMemo(() => {
+    if (seasonalShop) return [];
     const candidates = showMonthPick
       ? filteredProducts.filter((product) => !monthPickIds.has(product.id))
       : filteredProducts;
     const markedFeatured = candidates.filter((product) => product.isFeatured);
     return (markedFeatured.length > 0 ? markedFeatured : candidates).slice(0, 6);
-  }, [filteredProducts, monthPickIds, showMonthPick]);
+  }, [filteredProducts, monthPickIds, seasonalShop, showMonthPick]);
 
   const regularProducts = useMemo(() => {
     const featuredIds = new Set(featuredProducts.map((product) => product.id));
@@ -675,6 +707,8 @@ export const StorefrontPage: FC = () => {
             onOpenProduct={navigateProduct}
             onAddToCart={handleAddToCart}
           />
+        ) : salesLoading ? (
+          <div className="min-h-screen bg-[var(--sf-cream)]" aria-busy="true" />
         ) : (
           <div className="flex min-h-screen flex-col bg-[var(--sf-cream)] text-black">
             <StorefrontHeader
@@ -733,6 +767,16 @@ export const StorefrontPage: FC = () => {
               }
             />
 
+            {seasonalShop && (
+              <SeasonalLookbook
+                shots={lookbookShots}
+                onOpen={(productId) => {
+                  if (productId) navigateProduct(productId);
+                  else document.querySelector(".sf-product-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+              />
+            )}
+
             <StorefrontShopFilters
               activeCategoryLabel={
                 collectionFilter !== "all"
@@ -771,7 +815,7 @@ export const StorefrontPage: FC = () => {
 
             <StorefrontProductGrid
               key={`${categoryFilter}-${subCategoryFilter}-${arrangementFilter}-${collectionFilter}-${query}`}
-              title={featuredProducts.length > 0 ? "All Products" : undefined}
+              title={featuredProducts.length > 0 || lookbookShots.length > 0 ? "All Products" : undefined}
               products={visibleGridProducts}
               formatter={currencyFormatter}
               onOpen={navigateProduct}
@@ -794,6 +838,11 @@ export const StorefrontPage: FC = () => {
         onSubmit={handleSearchSubmit}
         onClose={() => setIsSearchOpen(false)}
       />
+
+      {((route === "shop" && seasonalShop) ||
+        (route === "product" && selectedProduct && isSeasonalOccasion(selectedProduct.category))) && (
+        <SeasonalSnow />
+      )}
 
       <StorefrontNavigationDrawer
         open={isMenuOpen}

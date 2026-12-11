@@ -7,6 +7,8 @@ import congratulationsCard from '../../assets/storefront-occasions/congratulatio
 import condolenceCard from '../../assets/storefront-occasions/condolence.svg'
 import anniversaryCard from '../../assets/storefront-occasions/anniversary.svg'
 import christmasHero from '../../assets/storefront-occasions/christmas-hero.svg'
+import christmasTreeGraphic from '../../assets/storefront-occasions/christmas-tree-graphic.svg'
+import christmasDesktopPhoto from '../../assets/seasonal-lookbook/christmas/desktop-banner.jpg'
 import bouquetCard from '../../assets/storefront-arrangements/bouquet.svg'
 import boxBasketVaseCard from '../../assets/storefront-arrangements/box-basket-vase.svg'
 import standingFlowerCard from '../../assets/storefront-arrangements/standing-flower.svg'
@@ -24,6 +26,9 @@ type HeroCategory = {
   title: string
   subtitle: string
   foreground?: string
+  /** Desktop-only photo banner: a photo behind a tree-shaped colour panel. */
+  desktopPhoto?: string
+  desktopGraphic?: string
 }
 
 const artworkByCategory = new Map<string, HeroCategory>([
@@ -38,7 +43,7 @@ const artworkByCategory = new Map<string, HeroCategory>([
   ['congratulation', { artwork: congratulationsCard, background: '#fa771c', title: 'Congratulations', subtitle: 'Standing Flowers, & more' }],
   ['condolence', { artwork: condolenceCard, background: '#e4ccf0', foreground: '#0d452d', title: 'Condolence', subtitle: 'Standing Flowers, & more' }],
   ['anniversary', { artwork: anniversaryCard, background: '#fcbe0c', foreground: '#0d452d', title: 'Anniversary', subtitle: 'Roses, Bouquet, & more' }],
-  ['christmas', { artwork: christmasHero, background: '#b8202f', title: 'Christmas', subtitle: 'Hampers, Rangkaian, & more' }],
+  ['christmas', { artwork: christmasHero, background: '#b8202f', title: 'Christmas', subtitle: 'Hampers, Rangkaian, & more', desktopPhoto: christmasDesktopPhoto, desktopGraphic: christmasTreeGraphic }],
   ['bouquet', { artwork: bouquetCard, background: '#057640', title: 'Bouquet', subtitle: 'Fresh & artificial bouquets' }],
   ['box basket vase', { artwork: boxBasketVaseCard, background: '#f684b1', title: 'Box, Basket & Vase', subtitle: 'Flowers in styled containers' }],
   ['standing flower', { artwork: standingFlowerCard, background: '#fcbe0c', foreground: '#0d452d', title: 'Standing Flower', subtitle: 'Celebration & condolence' }],
@@ -63,7 +68,7 @@ export const StorefrontCategoryHero: FC<Props> = ({ categoryLabel }) => {
 
   return (
     <section
-      className="storefront-category-hero"
+      className={`storefront-category-hero${category.desktopPhoto ? ' storefront-category-hero--photo' : ''}`}
       aria-label={`${category.title} category`}
       style={{
         backgroundColor: category.background,
@@ -72,6 +77,12 @@ export const StorefrontCategoryHero: FC<Props> = ({ categoryLabel }) => {
       } as CSSProperties}
     >
       <img src={category.artwork} alt="" aria-hidden="true" />
+      {category.desktopPhoto && (
+        <div className="storefront-category-hero__photo-banner" aria-hidden="true">
+          <img className="storefront-category-hero__photo" src={category.desktopPhoto} alt="" />
+          {category.desktopGraphic && <img className="storefront-category-hero__graphic" src={category.desktopGraphic} alt="" />}
+        </div>
+      )}
       <div className="storefront-category-hero__text">
         <h1>{category.title}</h1>
         <p>{category.subtitle}</p>
