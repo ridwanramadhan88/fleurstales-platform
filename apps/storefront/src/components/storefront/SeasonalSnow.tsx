@@ -6,7 +6,9 @@ import { useEffect, useRef, type FC } from 'react'
  * A single fixed canvas that never takes clicks. It reacts smoothly to the
  * visitor: scrolling lifts or presses the flakes, a swipe or pointer drag
  * blows a gentle wind across them, and a tap or click puffs them outward.
- * Every push decays back to a calm fall. Pauses when the tab is hidden and is
+ * Pushes are small, capped and eased back to a calm fall. The snow fills the
+ * whole screen from the first frame and wraps around the edges, so scrolling
+ * never leaves an empty patch waiting for new flakes from the top. Pauses when the tab is hidden and is
  * not rendered at all for visitors who prefer reduced motion.
  */
 
@@ -23,6 +25,8 @@ interface Flake {
 }
 
 const MAX_DPR = 2
+const MAX_PUSH = 70 // px/s: cap on any flake's extra velocity
+const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value))
 
 const createFlake = (width: number, height: number, anywhere: boolean): Flake => {
   const r = 0.8 + Math.random() * 2.2
@@ -85,13 +89,14 @@ export const SeasonalSnow: FC = () => {
       if (target === document || target === window || target === document.documentElement) {
         const dy = window.scrollY - lastScrollY
         lastScrollY = window.scrollY
-        const push = Math.max(-40, Math.min(40, dy)) * -2.2
-        for (const flake of flakes) flake.vy += push * (0.5 + flake.r / 4)
+        // A light parallax: the page scrolls a little faster than the snow.
+        const push = clamp(dy, 40) * -0.45
+        for (const flake of flakes) flake.vy += push * (0.5 + flake.r / 6)
       } else if (target instanceof HTMLElement) {
         // Horizontal rails: a sideways gust.
         const dx = target.scrollLeft - Number(target.dataset.snowLastLeft ?? target.scrollLeft)
         target.dataset.snowLastLeft = String(target.scrollLeft)
-        wind += Math.max(-30, Math.min(30, dx)) * -3
+        wind += clamp(dx, 30) * -0.8
       }
     }
 
@@ -102,15 +107,15 @@ export const SeasonalSnow: FC = () => {
         const dt = Math.max(16, now - lastPointer.t) / 1000
         const vx = (event.clientX - lastPointer.x) / dt
         const vy = (event.clientY - lastPointer.y) / dt
-        wind += Math.max(-600, Math.min(600, vx)) * 0.05
+        wind += clamp(vx, 600) * 0.012
         for (const flake of flakes) {
           const dx = flake.x - event.clientX
           const dy = flake.y - event.clientY
           const d2 = dx * dx + dy * dy
-          if (d2 < 120 * 120) {
-            const f = 1 - Math.sqrt(d2) / 120
-            flake.vx += vx * 0.12 * f
-            flake.vy += vy * 0.12 * f
+          if (d2 < 100 * 100) {
+            const f = 1 - Math.sqrt(d2) / 100
+            flake.vx += clamp(vx, 600) * 0.03 * f
+            flake.vy += clamp(vy, 600) * 0.03 * f
           }
         }
       }
@@ -124,10 +129,10 @@ export const SeasonalSnow: FC = () => {
         const dx = flake.x - event.clientX
         const dy = flake.y - event.clientY
         const d = Math.sqrt(dx * dx + dy * dy) || 1
-        if (d < 180) {
-          const f = (1 - d / 180) * 260
+        if (d < 150) {
+          const f = (1 - d / 150) * 80
           flake.vx += (dx / d) * f
-          flake.vy += (dy / d) * f - 40
+          flake.vy += (dy / d) * f - 10
         }
       }
     }
@@ -135,17 +140,21 @@ export const SeasonalSnow: FC = () => {
     const step = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
-      const calm = Math.exp(-dt * 2.4) // how fast pushes settle
-      wind *= Math.exp(-dt * 1.2)
+      const calm = Math.exp(-dt * 1.8) // how fast pushes settle
+      wind = clamp(wind * Math.exp(-dt * 1.4), 35)
       context.clearRect(0, 0, width, height)
       for (const flake of flakes) {
         flake.phase += dt * (0.6 + flake.r * 0.15)
-        flake.vx *= calm
-        flake.vy *= calm
+        flake.vx = clamp(flake.vx * calm, MAX_PUSH)
+        flake.vy = clamp(flake.vy * calm, MAX_PUSH)
         flake.x += (Math.sin(flake.phase) * flake.sway * 0.6 + wind + flake.vx) * dt
         flake.y += (flake.speed + flake.vy) * dt
-        // Past the bottom (or blown far above the top): fall in again from the top.
-        if (flake.y > height + 8 || flake.y < -80) Object.assign(flake, createFlake(width, height, false))
+        // Wrap around so the screen always stays evenly covered.
+        if (flake.y > height + 8) {
+          Object.assign(flake, createFlake(width, height, false), { y: -8 - Math.random() * 12 })
+        } else if (flake.y < -12) {
+          flake.y = height + 6
+        }
         if (flake.x > width + 8) flake.x = -8
         else if (flake.x < -8) flake.x = width + 8
 
