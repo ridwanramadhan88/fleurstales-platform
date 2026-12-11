@@ -5911,3 +5911,72 @@ html.dark .storefront-font .text-black {
     font-size: 16px !important;
   }
 }
+
+/* Seasonal (Christmas) shop: lookbook rail and falling snow. */
+.seasonal-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.seasonal-lookbook {
+  --sf-page-gutter: 18px;
+  margin-top: 1.75rem;
+}
+
+.seasonal-lookbook__rail {
+  display: flex;
+  gap: 0.875rem;
+  margin-top: 1rem;
+  margin-inline: calc(var(--sf-page-gutter, 18px) * -1);
+  padding-inline: var(--sf-page-gutter, 18px);
+  padding-bottom: 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--sf-page-gutter, 18px);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.seasonal-lookbook__rail::-webkit-scrollbar {
+  display: none;
+}
+
+.seasonal-lookbook__shot {
+  flex: 0 0 68%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  scroll-snap-align: start;
+  background: #606060;
+  /* Same zigzag bottom edge as the product photo frame, scaled for a tile. */
+  clip-path: polygon(0 0, 100% 0, 100% 97%, 76.6% 100%, 35% 95.4%, 0 98%);
+}
+
+.seasonal-lookbook__shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 500ms ease;
+}
+
+.seasonal-lookbook__shot:hover img {
+  transform: scale(1.025);
+}
+
+@media (min-width: 640px) {
+  .seasonal-lookbook { --sf-page-gutter: 28px; }
+  .seasonal-lookbook__shot { flex-basis: 40%; }
+}
+
+@media (min-width: 1024px) {
+  .seasonal-lookbook { margin-top: 2.5rem; }
+  .seasonal-lookbook__rail {
+    gap: 1.25rem;
+    margin-inline: 0;
+    padding-inline: 0;
+    scroll-padding-inline: 0;
+  }
+  .seasonal-lookbook__shot { flex-basis: calc((100% - 3.75rem) / 4); }
+}
