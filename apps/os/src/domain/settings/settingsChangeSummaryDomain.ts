@@ -121,6 +121,9 @@ const summarizeBranches = (before: BranchSettings[], after: BranchSettings[]): s
     if ((previous.deliveryFeeIdr ?? null) !== (branch.deliveryFeeIdr ?? null)) {
       fieldChanges.push(`delivery fee ${formatIdr(previous.deliveryFeeIdr)} → ${formatIdr(branch.deliveryFeeIdr)}`)
     }
+    if ((previous.courierPaymentAccountId ?? '') !== (branch.courierPaymentAccountId ?? '')) {
+      fieldChanges.push('courier payment account updated')
+    }
     if (JSON.stringify(previous.openingHours) !== JSON.stringify(branch.openingHours)) {
       fieldChanges.push('opening hours updated')
     }
