@@ -19,6 +19,11 @@ const PICKUP_STEPS: OrderStatus[] = [
   'picked_up',
 ]
 
+/** Ready stock (Christmas) and Kirim ekspedisi: no florist steps. */
+const READY_STOCK_DELIVERY_STEPS: OrderStatus[] = ['pending_verification', 'confirmed', 'delivering', 'delivered']
+const READY_STOCK_PICKUP_STEPS: OrderStatus[] = ['pending_verification', 'confirmed', 'picked_up']
+const EXPEDITION_STEPS: OrderStatus[] = ['confirmed', 'delivering', 'delivered']
+
 const STEP_LABELS: Partial<Record<OrderStatus, string>> = {
   pending_verification: 'Konfirmasi',
   confirmed: 'Dikonfirmasi',
@@ -34,13 +39,21 @@ const CLOSED_STATUSES: OrderStatus[] = ['cancelled', 'failed']
 interface StorefrontOrderStatusBarProps {
   status: OrderStatus
   fulfillment: OrderFulfillment
+  deliveryMethod?: 'local' | 'expedition' | null
+  readyStock?: boolean | null
 }
 
 export const StorefrontOrderStatusBar: FC<StorefrontOrderStatusBarProps> = ({
   status,
   fulfillment,
+  deliveryMethod,
+  readyStock,
 }) => {
-  const steps = fulfillment === 'delivery' ? DELIVERY_STEPS : PICKUP_STEPS
+  const steps = deliveryMethod === 'expedition'
+    ? EXPEDITION_STEPS
+    : readyStock
+      ? fulfillment === 'delivery' ? READY_STOCK_DELIVERY_STEPS : READY_STOCK_PICKUP_STEPS
+      : fulfillment === 'delivery' ? DELIVERY_STEPS : PICKUP_STEPS
   const currentIndex = steps.indexOf(status)
   const terminalIssue = CLOSED_STATUSES.includes(status)
 

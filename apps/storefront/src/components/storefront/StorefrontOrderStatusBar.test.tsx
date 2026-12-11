@@ -30,4 +30,15 @@ describe('StorefrontOrderStatusBar', () => {
     expect(screen.getByText('Pesanan dibatalkan')).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'Status pesanan' })).not.toBeInTheDocument()
   })
+
+  it('skips the florist steps for expedition and ready-stock orders', () => {
+    const { unmount } = render(<StorefrontOrderStatusBar status="confirmed" fulfillment="delivery" deliveryMethod="expedition" />)
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.queryByText('Diproses')).not.toBeInTheDocument()
+    unmount()
+
+    render(<StorefrontOrderStatusBar status="confirmed" fulfillment="pickup" readyStock />)
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.queryByText('Siap')).not.toBeInTheDocument()
+  })
 })
