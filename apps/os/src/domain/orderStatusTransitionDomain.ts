@@ -98,13 +98,21 @@ const COMPLETION_TIMESTAMP_STATUSES: OrderStatus[] = ['delivered', 'picked_up']
 /** Kirim ekspedisi: confirmed at checkout, ready stock, no florist steps. */
 const EXPEDITION_PIPELINE: OrderStatus[] = ['confirmed', 'delivering', 'delivered']
 
+/** Ready stock delivered or picked up locally: no florist steps. */
+const READY_STOCK_DELIVERY_PIPELINE: OrderStatus[] = ['pending_verification', 'confirmed', 'delivering', 'delivered']
+const READY_STOCK_PICKUP_PIPELINE: OrderStatus[] = ['pending_verification', 'confirmed', 'picked_up']
+
 const pipelineFor = (
   fulfillment: OrderFulfillment,
   deliveryMethod?: OrderTableRow['deliveryMethod'],
-): OrderStatus[] =>
-  fulfillment === 'delivery'
-    ? deliveryMethod === 'expedition' ? EXPEDITION_PIPELINE : DELIVERY_PIPELINE
-    : PICKUP_PIPELINE
+  readyStock?: boolean,
+): OrderStatus[] => {
+  if (fulfillment === 'delivery') {
+    if (deliveryMethod === 'expedition') return EXPEDITION_PIPELINE
+    return readyStock ? READY_STOCK_DELIVERY_PIPELINE : DELIVERY_PIPELINE
+  }
+  return readyStock ? READY_STOCK_PICKUP_PIPELINE : PICKUP_PIPELINE
+}
 
 const denied = (
   code: OrderStatusTransitionCode,
@@ -147,7 +155,7 @@ const validateNormalTransition = ({
     return denied('TERMINAL_STATUS', 'Cancelled and failed orders are immutable.')
   }
 
-  const pipeline = pipelineFor(order.fulfillment, order.deliveryMethod)
+  const pipeline = pipelineFor(order.fulfillment, order.deliveryMethod, order.readyStock)
 
   if (nextStatus !== 'cancelled' && nextStatus !== 'failed' && !pipeline.includes(nextStatus)) {
     return denied(

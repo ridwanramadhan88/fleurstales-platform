@@ -763,6 +763,7 @@ const mapOrder = (row: OrderWithItemsRow): SharedOrder => ({
   deliveryActualCostIdr: row.delivery_actual_cost_idr == null ? undefined : Number(row.delivery_actual_cost_idr),
   deliveryTrackingUrl: optional(row.delivery_tracking_url),
   deliveryMethod: row.delivery_method === 'expedition' ? 'expedition' : 'local',
+  readyStock: row.ready_stock === true,
   shippingZoneId: optional(row.shipping_zone_id),
   shippingCourier: row.shipping_courier ?? undefined,
   shippingCity: optional(row.shipping_city),

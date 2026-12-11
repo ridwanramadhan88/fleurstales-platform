@@ -1,3 +1,4 @@
+import { skipsFloristSteps } from '../../domain/readyStockOrderDomain'
 /**
  * @file OrderProcessView.tsx
  * @description The order window once an order is confirmed ("Proses"): a
@@ -83,6 +84,7 @@ export const OrderProcessView: FC<{ viewModel: OrderDetailsViewModel; onShowFull
 
   const isDelivery = order.fulfillment === 'delivery'
   const isExpedition = order.deliveryMethod === 'expedition'
+  const readyStock = skipsFloristSteps(order)
   const courierLabel = order.shippingCourier ? EXPEDITION_COURIER_LABEL[order.shippingCourier] : copy('Expedition', 'Ekspedisi')
   const paid = isOrderFullyPaid(order)
   const method = order.paymentChannel === 'qris' ? 'QRIS' : order.paymentMethod === 'cash' ? copy('Cash', 'Tunai') : order.paymentMethod === 'transfer' ? 'Transfer' : copy('Not chosen', 'Belum dipilih')
@@ -101,8 +103,8 @@ export const OrderProcessView: FC<{ viewModel: OrderDetailsViewModel; onShowFull
   const handoverLabel = isExpedition ? copy('Pack & ship', 'Kemas & kirim') : isDelivery ? copy('Send', 'Kirim') : copy('Hand over', 'Serahkan')
   const steps: Array<{ n: Step; title: string; short?: string; sub: string }> = [
     { n: 1, title: copy('Payment', 'Pembayaran'), short: copy('Pay', 'Bayar'), sub: paid ? copy(`Paid, ${method}`, `Lunas, ${method}`) : copy('Not paid yet', 'Belum lunas') },
-    { n: 2, title: copy('Florist', 'Perangkai'), sub: isExpedition ? copy('Ready stock', 'Stok siap') : florist ?? copy('Not chosen', 'Belum dipilih') },
-    { n: 3, title: copy('Arranging', 'Dirangkai'), sub: isExpedition ? copy('Not needed', 'Tidak perlu') : current > 3 ? copy('Ready', 'Siap') : order.finishPhotoUrl ? copy('Photo in', 'Foto masuk') : current === 3 ? copy('In progress', 'Sedang dikerjakan') : '' },
+    { n: 2, title: copy('Florist', 'Perangkai'), sub: readyStock ? copy('Ready stock', 'Stok siap') : florist ?? copy('Not chosen', 'Belum dipilih') },
+    { n: 3, title: copy('Arranging', 'Dirangkai'), sub: readyStock ? copy('Not needed', 'Tidak perlu') : current > 3 ? copy('Ready', 'Siap') : order.finishPhotoUrl ? copy('Photo in', 'Foto masuk') : current === 3 ? copy('In progress', 'Sedang dikerjakan') : '' },
     { n: 4, title: handoverLabel, sub: isExpedition ? `${courierLabel}${order.shippingTrackingNumber ? ` · ${order.shippingTrackingNumber}` : ''}` : `${isDelivery ? copy('Delivery', 'Antar') : copy('Pickup', 'Ambil')} ${whenText(priority.scheduledAt, copy)}` },
     { n: 5, title: copy('Done', 'Selesai'), sub: isFinished ? (order.status === 'picked_up' ? copy('Picked up', 'Sudah diambil') : copy('Delivered', 'Terkirim')) : copy('Ask for a review', 'Minta ulasan') },
   ]
@@ -344,7 +346,7 @@ export const OrderProcessView: FC<{ viewModel: OrderDetailsViewModel; onShowFull
                           </a>
                         )}
                       </div>
-                      {canEditDelivery && (order.status === 'ready' || order.status === 'delivering' || (isExpedition && order.status === 'confirmed')) && (
+                      {canEditDelivery && (order.status === 'ready' || order.status === 'delivering' || (readyStock && isDelivery && order.status === 'confirmed')) && (
                         <button type="button" onClick={viewModel.onOpenShipmentEdit} className="shrink-0 text-xs font-semibold text-primary hover:underline">
                           {copy('Change', 'Ubah')}
                         </button>

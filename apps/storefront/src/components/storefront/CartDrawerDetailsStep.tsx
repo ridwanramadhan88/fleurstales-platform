@@ -333,6 +333,7 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
               ))}
             </select>
           </Field>
+          <p className="sf-type-1 -mt-2 leading-4 text-black/55">In Bandar Lampung city? Choose Delivery: our own courier is faster.</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id="checkoutShippingCity" label="City / regency" required>
               <input

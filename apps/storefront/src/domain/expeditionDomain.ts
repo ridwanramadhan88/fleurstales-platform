@@ -38,6 +38,20 @@ export const cartShipsNationwide = (
     return Boolean(product?.shipsNationwide) && product?.material !== 'fresh'
   })
 
+/** Ready-stock (nationwide) products are stocked only at the expedition branch. */
+export const cartHasReadyStock = (
+  lines: Array<{ productId: string }>,
+  products: Pick<CatalogProduct, 'id' | 'shipsNationwide' | 'material'>[],
+): boolean =>
+  lines.some((line) => {
+    const product = products.find((item) => item.id === line.productId)
+    return Boolean(product?.shipsNationwide) && product?.material !== 'fresh'
+  })
+
+/** Branches a cart may be ordered from: ready-stock carts only from Kedamaian. */
+export const checkoutBranchesForCart = <T extends { id: string }>(branches: T[], readyStock: boolean): T[] =>
+  readyStock ? branches.filter((branch) => branch.id === EXPEDITION_BRANCH_ID) : branches
+
 export const validateExpeditionDraft = (input: {
   draft: ExpeditionDraft
   address: string
