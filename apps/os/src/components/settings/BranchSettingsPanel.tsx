@@ -636,7 +636,7 @@ export const BranchSettingsPanel: FC<Props> = ({
 
                     <label className="block space-y-1 rounded-md border border-border/60 p-3">
                       <span className="text-xs font-semibold text-foreground">{tr('Courier payment account', 'Akun bayar kurir')}</span>
-                      <span className="block text-2xs text-muted-foreground">{tr('The real Gojek cost of each order is booked as a Finance expense from this account.', 'Ongkos asli Gojek tiap pesanan dicatat sebagai pengeluaran Keuangan dari akun ini.')}</span>
+                      <span className="block text-2xs text-muted-foreground">{tr('The real courier cost of each order (Gojek, JNE or J&T) is booked as a Finance expense from this account.', 'Ongkos asli kurir tiap pesanan (Gojek, JNE atau J&T) dicatat sebagai pengeluaran Keuangan dari akun ini.')}</span>
                       {isEditing ? (
                         <select
                           value={branch.courierPaymentAccountId ?? ''}
