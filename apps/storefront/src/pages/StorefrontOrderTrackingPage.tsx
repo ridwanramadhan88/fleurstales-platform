@@ -31,6 +31,12 @@ const STATUS_LABELS: Record<OrderStatus, string> = {
   failed: 'Perlu perhatian',
 }
 
+/** Ready stock (Christmas) and Kirim ekspedisi: nothing is produced. */
+const READY_STOCK_DESCRIPTIONS: Partial<Record<OrderStatus, string>> = {
+  pending_verification: 'Selesaikan pembayaran bila diperlukan. Admin akan mengonfirmasi pesanan kamu.',
+  confirmed: 'Pesanan sudah dikonfirmasi. Paket disiapkan dan dikirim setelah pembayaran diterima.',
+}
+
 const STATUS_DESCRIPTIONS: Record<OrderStatus, string> = {
   pending_verification: 'Selesaikan pembayaran bila diperlukan. Admin akan mengonfirmasi pesanan sebelum produksi dimulai.',
   confirmed: 'Pesanan sudah dikonfirmasi dan masuk ke jadwal produksi.',
@@ -159,6 +165,7 @@ export const StorefrontOrderTrackingPage: FC<StorefrontOrderTrackingPageProps> =
   }
 
   const scheduleLabel = useMemo(() => details ? displaySchedule(details) : null, [details])
+  const readyStockFlow = details?.deliveryMethod === 'expedition' || details?.readyStock === true
   const contactHref = useMemo(() => details ? buildContactAdminHref(details) : null, [details])
   const showPaymentInstructions = Boolean(
     details
@@ -229,9 +236,9 @@ export const StorefrontOrderTrackingPage: FC<StorefrontOrderTrackingPageProps> =
                         {details.fulfillment === 'delivery' ? 'Delivery' : 'Pickup'} · {scheduleLabel}
                       </span>
                     </div>
-                    <p className="mt-2 max-w-2xl sf-type-2 leading-6 text-black/56">{STATUS_DESCRIPTIONS[details.status]}</p>
+                    <p className="mt-2 max-w-2xl sf-type-2 leading-6 text-black/56">{(readyStockFlow ? READY_STOCK_DESCRIPTIONS[details.status] : undefined) ?? STATUS_DESCRIPTIONS[details.status]}</p>
                     <div className="mt-5 border-t border-black/10 pt-4 sm:mt-6 sm:pt-5">
-                      <StorefrontOrderStatusBar status={details.status} fulfillment={details.fulfillment} />
+                      <StorefrontOrderStatusBar status={details.status} fulfillment={details.fulfillment} deliveryMethod={details.deliveryMethod} readyStock={details.readyStock} />
                     </div>
                   </section>
 
@@ -332,7 +339,7 @@ export const StorefrontOrderTrackingPage: FC<StorefrontOrderTrackingPageProps> =
                       ) : (
                         <p className="mt-4 sf-type-2 text-black/60">Hubungi Admin untuk detail rekening pembayaran.</p>
                       )}
-                      <p className="mt-4 sf-type-2 leading-6 text-black/58">Admin akan memverifikasi pembayaran sebelum produksi dimulai.</p>
+                      <p className="mt-4 sf-type-2 leading-6 text-black/58">{readyStockFlow ? 'Admin akan memverifikasi pembayaran sebelum pesanan dikirim.' : 'Admin akan memverifikasi pembayaran sebelum produksi dimulai.'}</p>
                     </section>
                   ) : details.paymentStatus === 'paid' ? (
                     <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#00813f]/15 bg-[#00813f]/[0.04] px-4 py-3">

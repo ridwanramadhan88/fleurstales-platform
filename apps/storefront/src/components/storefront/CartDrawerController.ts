@@ -844,11 +844,14 @@ export const useCartDrawerController = (
     paymentInstructions,
     itemsTotalIdr: placedOrderTotals?.itemsTotalIdr ?? (remoteCheckoutEnabled ? remoteQuote?.itemsSubtotalIdr ?? itemsTotalIdr : itemsTotalIdr),
     itemCount,
-    deliveryFeeIdr: placedOrderTotals?.deliveryFeeIdr ?? tariffFeeIdr ?? (remoteCheckoutEnabled ? remoteQuote?.deliveryFeeIdr ?? deliveryFeeIdr : deliveryFeeIdr),
+    // Kirim ekspedisi: the courier fee from the zone quote, never the local distance tariff.
+    deliveryFeeIdr: placedOrderTotals?.deliveryFeeIdr ?? (expedition ? deliveryFeeIdr : tariffFeeIdr ?? (remoteCheckoutEnabled ? remoteQuote?.deliveryFeeIdr ?? deliveryFeeIdr : deliveryFeeIdr)),
     deliveryTariffEnabled,
     deliveryFee,
     discountIdr: placedOrderTotals?.discountIdr ?? discountIdr,
-    grandTotalIdr: placedOrderTotals?.grandTotalIdr ?? (tariffFeeIdr !== null
+    grandTotalIdr: placedOrderTotals?.grandTotalIdr ?? (expedition
+      ? Math.max(0, (remoteQuote?.itemsSubtotalIdr ?? itemsTotalIdr) - (remoteQuote?.discountIdr ?? discountIdr) + deliveryFeeIdr)
+      : tariffFeeIdr !== null
       ? Math.max(0, (remoteQuote?.itemsSubtotalIdr ?? itemsTotalIdr) - (remoteQuote?.discountIdr ?? discountIdr) + tariffFeeIdr)
       : remoteCheckoutEnabled ? remoteQuote?.totalIdr ?? grandTotalIdr : grandTotalIdr),
     setStep,

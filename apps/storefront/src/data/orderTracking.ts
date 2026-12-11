@@ -87,6 +87,8 @@ export interface PublicOrderTrackingDetails {
   deliveryProvider?: 'gojek' | 'internal' | 'expedition' | null
   /** Kirim ekspedisi (JNE/J&T). */
   deliveryMethod?: 'local' | 'expedition' | null
+  /** Every item is ready stock (Christmas): no florist steps. */
+  readyStock?: boolean | null
   shippingCourier?: 'jne_reg' | 'jnt_ez' | null
   shippingEtd?: string | null
   /** Resi, only once the parcel is on its way. */
