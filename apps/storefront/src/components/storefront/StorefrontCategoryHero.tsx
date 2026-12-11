@@ -6,6 +6,7 @@ import graduationCard from '../../assets/storefront-occasions/graduation.svg'
 import congratulationsCard from '../../assets/storefront-occasions/congratulations.svg'
 import condolenceCard from '../../assets/storefront-occasions/condolence.svg'
 import anniversaryCard from '../../assets/storefront-occasions/anniversary.svg'
+import christmasHero from '../../assets/storefront-occasions/christmas-hero.svg'
 import bouquetCard from '../../assets/storefront-arrangements/bouquet.svg'
 import boxBasketVaseCard from '../../assets/storefront-arrangements/box-basket-vase.svg'
 import standingFlowerCard from '../../assets/storefront-arrangements/standing-flower.svg'
@@ -37,6 +38,7 @@ const artworkByCategory = new Map<string, HeroCategory>([
   ['congratulation', { artwork: congratulationsCard, background: '#fa771c', title: 'Congratulations', subtitle: 'Standing Flowers, & more' }],
   ['condolence', { artwork: condolenceCard, background: '#e4ccf0', foreground: '#0d452d', title: 'Condolence', subtitle: 'Standing Flowers, & more' }],
   ['anniversary', { artwork: anniversaryCard, background: '#fcbe0c', foreground: '#0d452d', title: 'Anniversary', subtitle: 'Roses, Bouquet, & more' }],
+  ['christmas', { artwork: christmasHero, background: '#b8202f', title: 'Christmas', subtitle: 'Hampers, Rangkaian, & more' }],
   ['bouquet', { artwork: bouquetCard, background: '#057640', title: 'Bouquet', subtitle: 'Fresh & artificial bouquets' }],
   ['box basket vase', { artwork: boxBasketVaseCard, background: '#f684b1', title: 'Box, Basket & Vase', subtitle: 'Flowers in styled containers' }],
   ['standing flower', { artwork: standingFlowerCard, background: '#fcbe0c', foreground: '#0d452d', title: 'Standing Flower', subtitle: 'Celebration & condolence' }],
