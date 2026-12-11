@@ -57,6 +57,16 @@ const whenText = (at: Date | null, copy: Copy): string => {
   return `${at.getDate()} ${copy(MONTHS_EN[at.getMonth()], MONTHS_ID[at.getMonth()])} ${hhmm(at)}`
 }
 
+/** Kirim ekspedisi: the parcel goes to the courier that day; no clock time. */
+const shipDayText = (at: Date | null, copy: Copy): string => {
+  if (!at) return copy('No date set', 'Belum ada tanggal')
+  const now = nowInJakarta()
+  const day = getLocalDateString(at)
+  if (day === getLocalDateString(now)) return copy('today', 'hari ini')
+  if (day === getLocalDateString(addDays(now, 1))) return copy('tomorrow', 'besok')
+  return `${at.getDate()} ${copy(MONTHS_EN[at.getMonth()], MONTHS_ID[at.getMonth()])}`
+}
+
 export const OrderProcessView: FC<{ viewModel: OrderDetailsViewModel; onShowFullDetails: () => void }> = ({ viewModel, onShowFullDetails }) => {
   const copy = useBilingualCopy()
   const role = useUserStore((state) => state.role)
@@ -152,7 +162,9 @@ export const OrderProcessView: FC<{ viewModel: OrderDetailsViewModel; onShowFull
           </div>
           <div className="text-left sm:text-right">
             <p className="text-base font-semibold tabular-nums text-foreground">
-              {`${isDelivery ? copy('Delivery', 'Antar') : copy('Pickup', 'Ambil')} ${whenText(priority.scheduledAt, copy)}`}
+              {isExpedition
+                ? `${copy('Ship', 'Kirim')} ${courierLabel} ${shipDayText(priority.scheduledAt, copy)}`
+                : `${isDelivery ? copy('Delivery', 'Antar') : copy('Pickup', 'Ambil')} ${whenText(priority.scheduledAt, copy)}`}
             </p>
             {urgent && (
               <span className="mt-0.5 inline-block rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white">
@@ -221,8 +233,8 @@ export const OrderProcessView: FC<{ viewModel: OrderDetailsViewModel; onShowFull
                     <h3 className="text-xl font-semibold text-foreground">{copy('Record the payment', 'Catat pembayaran')}</h3>
                     <p className="mt-1 text-sm text-muted-foreground">
                       {copy(
-                        `Bill Rp ${formatter.format(order.totalIdr)}, ${method}. Attach the proof for transfer or QRIS. The order is made once it is paid.`,
-                        `Tagihan Rp ${formatter.format(order.totalIdr)}, ${method}. Lampirkan bukti untuk transfer atau QRIS. Pesanan dirangkai setelah lunas.`,
+                        `Bill Rp ${formatter.format(order.totalIdr)}, ${method}. Attach the proof for transfer or QRIS. ${readyStock ? (isDelivery ? 'The order is packed and sent once it is paid.' : 'The order is handed over once it is paid.') : 'The order is made once it is paid.'}`,
+                        `Tagihan Rp ${formatter.format(order.totalIdr)}, ${method}. Lampirkan bukti untuk transfer atau QRIS. ${readyStock ? (isDelivery ? 'Pesanan dikemas dan dikirim setelah lunas.' : 'Pesanan diserahkan setelah lunas.') : 'Pesanan dirangkai setelah lunas.'}`,
                       )}
                     </p>
                   </div>

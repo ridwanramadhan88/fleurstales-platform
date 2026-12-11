@@ -37,10 +37,19 @@ const hhmm = (date: Date) => `${String(date.getHours()).padStart(2, '0')}.${Stri
 /** Big time label: "14.00" today, "Besok" tomorrow, "13 Des" later. */
 const getTimeLabel = (row: OrderWorkRow, copy: Copy): { main: string; sub: string } => {
   const at = row.priority.scheduledAt
-  const kind = row.order.fulfillment === 'delivery' ? copy('Delivery', 'Antar') : copy('Pickup', 'Ambil')
+  const expedition = row.order.deliveryMethod === 'expedition'
+  const kind = expedition
+    ? copy('Ship', 'Kirim')
+    : row.order.fulfillment === 'delivery' ? copy('Delivery', 'Antar') : copy('Pickup', 'Ambil')
   if (!at) return { main: '—', sub: kind }
   const now = nowInJakarta()
   const day = getLocalDateString(at)
+  // Kirim ekspedisi: the parcel goes to the courier that day; no clock time.
+  if (expedition) {
+    if (day === getLocalDateString(now)) return { main: copy('Today', 'Hari ini'), sub: kind }
+    if (day === getLocalDateString(addDays(now, 1))) return { main: copy('Tomorrow', 'Besok'), sub: kind }
+    return { main: `${at.getDate()} ${copy(MONTHS_EN[at.getMonth()], MONTHS_ID[at.getMonth()])}`, sub: kind }
+  }
   if (day === getLocalDateString(now)) return { main: hhmm(at), sub: kind }
   if (day === getLocalDateString(addDays(now, 1))) return { main: copy('Tomorrow', 'Besok'), sub: `${kind} ${hhmm(at)}` }
   const month = copy(MONTHS_EN[at.getMonth()], MONTHS_ID[at.getMonth()])
@@ -67,6 +76,13 @@ const StagePill: FC<{ row: OrderWorkRow; copy: Copy; compact?: boolean }> = ({ r
 const NoteTag: FC<{ copy: Copy }> = ({ copy }) => (
   <span className="shrink-0 rounded-full bg-[#FFF3C4] px-2 py-0.5 text-[11px] font-semibold text-foreground/80 dark:bg-[#5C4A00] dark:text-[#FFE38A]">
     {copy('Note', 'Catatan')}
+  </span>
+)
+
+/** Kirim ekspedisi (JNE/J&T): sent across Indonesia, not by our couriers. */
+const ExpeditionTag: FC<{ copy: Copy }> = ({ copy }) => (
+  <span className="shrink-0 rounded-full bg-[#E3EEFF] px-2 py-0.5 text-[11px] font-semibold text-[#1F4FA3] dark:bg-[#1C2F52] dark:text-[#A9C6FF]">
+    {copy('Expedition', 'Ekspedisi')}
   </span>
 )
 
@@ -153,6 +169,7 @@ export const OrderWorkList: FC<OrderWorkListProps> = ({ viewModel, setDesktopRow
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="truncate text-[15px] font-semibold text-foreground">{row.order.customerName}</span>
                     {orderHasNote(row.order) && <NoteTag copy={copy} />}
+                    {row.order.deliveryMethod === 'expedition' && <ExpeditionTag copy={copy} />}
                     <OrderQrisCodePill order={row.order} />
                     <OrderQrisUpdatedBadge order={row.order} />
                   </div>
@@ -214,6 +231,7 @@ export const OrderWorkList: FC<OrderWorkListProps> = ({ viewModel, setDesktopRow
                     <div className="flex min-w-0 items-center gap-1.5">
                       <span className="truncate text-[15px] font-semibold text-foreground">{row.order.customerName}</span>
                       {orderHasNote(row.order) && <NoteTag copy={copy} />}
+                    {row.order.deliveryMethod === 'expedition' && <ExpeditionTag copy={copy} />}
                     <OrderQrisCodePill order={row.order} />
                     <OrderQrisUpdatedBadge order={row.order} />
                     </div>
