@@ -39,6 +39,8 @@ import { StorefrontHome } from "./StorefrontHome";
 import { StorefrontProductDetailPage } from "./StorefrontProductDetailPage";
 import { StorefrontCategoriesPage } from "./StorefrontCategoriesPage";
 import { trackAddToCart } from "../lib/metaPixel";
+import { useStorefrontSalesSettings } from "../hooks/useStorefrontSalesSettings";
+import { applyStorefrontSalesSettings, getSingleOccasionOnSale } from "../domain/storefrontSalesDomain";
 import { projectStorefrontCatalog } from "../domain/storefrontCatalogProjectionDomain";
 import {
   STOREFRONT_INITIAL_PRODUCT_BATCH_SIZE,
@@ -100,10 +102,15 @@ export const StorefrontPage: FC = () => {
   const categories = useCatalogStore((state) => state.categories);
   const storeProfile = useSettingsStore((state) => state.storeProfile);
 
-  const storefrontProducts = useMemo(
-    () => projectStorefrontCatalog(products, sizeGuideTemplates, sizeGuideTargets),
-    [products, sizeGuideTargets, sizeGuideTemplates],
-  );
+  const salesSettings = useStorefrontSalesSettings();
+  const salesView = useMemo(() => {
+    const projected = projectStorefrontCatalog(products, sizeGuideTemplates, sizeGuideTargets);
+    // Until the Owner's sales toggles load, show nothing rather than flash hidden products.
+    if (!salesSettings) return { products: [], occasionNames: [] };
+    return applyStorefrontSalesSettings(projected, categories, salesSettings);
+  }, [categories, products, salesSettings, sizeGuideTargets, sizeGuideTemplates]);
+  const storefrontProducts = salesView.products;
+  const singleOccasionOnSale = getSingleOccasionOnSale(salesView);
 
   const categoryNames = useMemo(
     () => categories.map((category) => category.name),
@@ -162,8 +169,8 @@ export const StorefrontPage: FC = () => {
   }, [storefrontProducts, selectedProduct]);
 
   const availableCategories = useMemo(
-    () => getAvailableCategories(storefrontProducts, categoryNames),
-    [storefrontProducts, categoryNames],
+    () => getAvailableCategories(storefrontProducts, salesView.occasionNames),
+    [storefrontProducts, salesView.occasionNames],
   );
   const availableSubCategories = useMemo(
     () => getAvailableSubCategories(storefrontProducts, categoryFilter),
@@ -623,7 +630,11 @@ export const StorefrontPage: FC = () => {
         <StorefrontHome
           cartCount={cartCount}
           onOpenCart={handleOpenCart}
-          onOpenCategories={navigateCategories}
+          onOpenCategories={
+            singleOccasionOnSale
+              ? () => navigateShop(singleOccasionOnSale)
+              : navigateCategories
+          }
           onOpenHome={navigateHome}
           onOpenSearch={handleOpenSearch}
           onToggleMenu={handleToggleMenu}
@@ -632,7 +643,7 @@ export const StorefrontPage: FC = () => {
       ) : route === "categories" ? (
         <StorefrontCategoriesPage
           products={storefrontProducts}
-          occasionNames={categoryNames}
+          occasionNames={salesView.occasionNames}
           cartCount={cartCount}
           storeProfile={storeProfile}
           onOpenCart={handleOpenCart}

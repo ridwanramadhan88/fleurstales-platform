@@ -2,6 +2,7 @@ import type {
   CreateInternalOrderInput,
   ExpeditionQuote,
   ShippingZone,
+  StorefrontCatalogSettings,
   CustomerBusinessMetric,
   CreateInternalOrderResult,
   SaveOrderDeliveryDetailsInput,
@@ -36,6 +37,7 @@ import type {
   SharedStoreReplaceResult,
   SharedStaffAccessProfile,
 } from './contracts'
+import { DEFAULT_STOREFRONT_CATALOG_SETTINGS } from './contracts'
 import type {
   BranchRow,
   ArrangementTypeRow,
@@ -945,6 +947,41 @@ export const createStorefrontCheckoutRepository = (client: SupabaseHttpClient): 
       p_delivery_details: input.deliveryDetails ? asJson(input.deliveryDetails) : null,
     }
     return client.rpc<CreateStorefrontOrderResult>('create_storefront_order', args as unknown as Record<string, Json>)
+  },
+})
+
+export const createStorefrontCatalogSettingsRepository = (client: SupabaseHttpClient) => ({
+  async get(): Promise<StorefrontCatalogSettings> {
+    const rows = await client.select('storefront_catalog_settings', {
+      select: 'id,sell_regular,sell_seasonal,seasonal_occasion_ids,hidden_occasion_ids,hidden_arrangement_types',
+    })
+    const row = rows[0]
+    if (!row) return { ...DEFAULT_STOREFRONT_CATALOG_SETTINGS }
+    return {
+      sellRegular: row.sell_regular,
+      sellSeasonal: row.sell_seasonal,
+      seasonalOccasionIds: row.seasonal_occasion_ids ?? [],
+      hiddenOccasionIds: row.hidden_occasion_ids ?? [],
+      hiddenArrangementTypes: row.hidden_arrangement_types ?? [],
+    }
+  },
+  async save(settings: StorefrontCatalogSettings): Promise<StorefrontCatalogSettings> {
+    const saved = await client.rpc<StorefrontCatalogSettings>('save_storefront_catalog_settings', {
+      p_settings: {
+        sellRegular: settings.sellRegular,
+        sellSeasonal: settings.sellSeasonal,
+        seasonalOccasionIds: settings.seasonalOccasionIds,
+        hiddenOccasionIds: settings.hiddenOccasionIds,
+        hiddenArrangementTypes: settings.hiddenArrangementTypes,
+      },
+    })
+    return {
+      sellRegular: saved.sellRegular,
+      sellSeasonal: saved.sellSeasonal,
+      seasonalOccasionIds: saved.seasonalOccasionIds ?? [],
+      hiddenOccasionIds: saved.hiddenOccasionIds ?? [],
+      hiddenArrangementTypes: saved.hiddenArrangementTypes ?? [],
+    }
   },
 })
 

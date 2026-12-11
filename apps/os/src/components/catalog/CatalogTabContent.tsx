@@ -18,6 +18,7 @@ import {
   Tags,
   Upload,
   Flower2,
+  Store,
 } from 'lucide-react'
 import { CatalogFiltersBar } from './CatalogFiltersBar'
 import { CatalogProductRow } from './CatalogProductRow'
@@ -29,6 +30,7 @@ import { CatalogArrangementTypesDialog } from './CatalogArrangementTypesDialog'
 import { CatalogPromoFeatureDialogContainer } from './CatalogPromoFeatureDialogContainer'
 import { CatalogSizeGuideDialog } from './CatalogSizeGuideDialog'
 import { FlowerOfTheMonthDialog } from './FlowerOfTheMonthDialog'
+import { StorefrontSalesDialog } from './StorefrontSalesDialog'
 import { Button } from '../ui/button'
 import { ConfirmActionDialog } from '../ui/confirm-action-dialog'
 import {
@@ -159,6 +161,7 @@ export const CatalogTabContent: FC<CatalogTabContentViewModel> = ({
 }) => {
   const csvInputRef = useRef<HTMLInputElement | null>(null)
   const [flowerOfTheMonthOpen, setFlowerOfTheMonthOpen] = useState(false)
+  const [storefrontSalesOpen, setStorefrontSalesOpen] = useState(false)
 
   return (
     <section className="space-y-6">
@@ -199,6 +202,9 @@ export const CatalogTabContent: FC<CatalogTabContentViewModel> = ({
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={onDownloadTemplate}>
                     <FileText className="mr-2 size-4" /> Download CSV template
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setStorefrontSalesOpen(true)}>
+                    <Store className="mr-2 size-4" /> Website sales
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={onOpenCategoriesDialog}>
                     <Tags className="mr-2 size-4" /> Manage occasions
@@ -356,6 +362,7 @@ export const CatalogTabContent: FC<CatalogTabContentViewModel> = ({
       <CatalogPromoFeatureDialogContainer open={promoFeatureDialogOpen} onClose={onClosePromoFeatureDialog} />
       <CatalogSizeGuideDialog open={sizeGuideDialogOpen} onClose={onCloseSizeGuideDialog} />
       <FlowerOfTheMonthDialog open={flowerOfTheMonthOpen} onClose={() => setFlowerOfTheMonthOpen(false)} />
+      <StorefrontSalesDialog open={storefrontSalesOpen} onClose={() => setStorefrontSalesOpen(false)} />
       <ConfirmActionDialog
         open={pendingBulkDelete !== null}
         onOpenChange={(nextOpen) => { if (!nextOpen) cancelBulkDelete() }}
