@@ -43,6 +43,7 @@ import { useStorefrontSalesSettings } from "../hooks/useStorefrontSalesSettings"
 import { applyStorefrontSalesSettings, getSingleOccasionOnSale } from "../domain/storefrontSalesDomain";
 import { SeasonalSnow } from "../components/storefront/SeasonalSnow";
 import { SeasonalLookbook, getSeasonalLookbookShots } from "../components/storefront/SeasonalLookbook";
+import { getCuratedLookbookShots } from "../components/storefront/seasonalLookbookAssets";
 import { projectStorefrontCatalog } from "../domain/storefrontCatalogProjectionDomain";
 import {
   STOREFRONT_INITIAL_PRODUCT_BATCH_SIZE,
@@ -237,8 +238,15 @@ export const StorefrontPage: FC = () => {
     collectionFilter === "all" &&
     query.trim() === "";
   const lookbookShots = useMemo(
-    () => (seasonalShop ? getSeasonalLookbookShots(filteredProducts) : []),
-    [filteredProducts, seasonalShop],
+    () => {
+      if (!seasonalShop) return [];
+      const curated = getCuratedLookbookShots(categoryFilter);
+      if (!curated) return getSeasonalLookbookShots(filteredProducts);
+      // Only link to products that are on sale; other photos open the product list.
+      const onSale = new Set(filteredProducts.map((product) => product.productId));
+      return curated.map((shot) => (shot.productId && onSale.has(shot.productId) ? shot : { ...shot, productId: "" }));
+    },
+    [categoryFilter, filteredProducts, seasonalShop],
   );
 
   const featuredProducts = useMemo(() => {
@@ -759,7 +767,15 @@ export const StorefrontPage: FC = () => {
               }
             />
 
-            {seasonalShop && <SeasonalLookbook shots={lookbookShots} onOpen={navigateProduct} />}
+            {seasonalShop && (
+              <SeasonalLookbook
+                shots={lookbookShots}
+                onOpen={(productId) => {
+                  if (productId) navigateProduct(productId);
+                  else document.querySelector(".sf-product-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+              />
+            )}
 
             <StorefrontShopFilters
               activeCategoryLabel={
