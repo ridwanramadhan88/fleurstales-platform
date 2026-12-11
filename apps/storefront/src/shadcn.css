@@ -6028,3 +6028,47 @@ html.dark .storefront-font .text-black {
   .seasonal-lookbook__arrow--prev { left: 1.25rem; }
   .seasonal-lookbook__arrow--next { right: 1.25rem; }
 }
+
+/* Desktop seasonal photo banner (Christmas): the photo sits on the right and
+   the red panel ends in a stepped Christmas-tree edge; the illustrated tree
+   stands in the red panel. Mobile keeps the illustrated card + lookbook. */
+.storefront-category-hero__photo-banner {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .storefront-category-hero--photo::after,
+  .storefront-category-hero--photo > img {
+    display: none;
+  }
+  .storefront-category-hero__photo-banner {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: block;
+  }
+  .storefront-category-hero__photo-banner img {
+    position: absolute;
+    clip-path: none;
+  }
+  .storefront-category-hero__photo-banner .storefront-category-hero__photo {
+    top: 0;
+    left: 44%;
+    width: 56%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 62% 35%;
+    clip-path: polygon(3.6% 0, 100% 0, 100% 100%, 28.6% 100%, 18.75% 64%, 26.8% 64%, 13.4% 34%, 21.4% 34%);
+  }
+  .storefront-category-hero__photo-banner .storefront-category-hero__graphic {
+    left: 30%;
+    bottom: -1%;
+    width: 19%;
+    height: auto;
+    object-fit: contain;
+  }
+  /* One photo banner instead of the lookbook on desktop. */
+  .storefront-shop-page .seasonal-lookbook {
+    display: none;
+  }
+}
