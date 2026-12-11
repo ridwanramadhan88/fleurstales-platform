@@ -24,7 +24,8 @@ export const StorefrontShopFilters: FC<Props> = ({
 
   return (
     <section aria-label="Shop filters" className="min-w-0">
-      {availableSubCategories.length > 0 && (
+      {/* A single-material listing (e.g. the seasonal Christmas range) needs no material filter. */}
+      {availableSubCategories.length > 1 && (
         <div
           role="tablist"
           aria-label="Flower material"
