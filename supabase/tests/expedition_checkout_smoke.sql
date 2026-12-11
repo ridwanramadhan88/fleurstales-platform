@@ -110,6 +110,22 @@ begin
   end if;
   insert into exp_ctx values ('order', v_order.id), ('tracking', v_order.public_tracking_id::text);
 
+  -- Unpaid: no resi and no "delivering" (server-side payment gate).
+  begin
+    update public.orders set shipping_tracking_number = 'JX1234567890' where id = v_order.id;
+    raise exception 'Resi accepted on an unpaid expedition order';
+  exception when invalid_parameter_value then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'EXPEDITION_PAYMENT_REQUIRED_BEFORE_SHIPPING' then raise exception 'Unexpected error: %', v_message; end if;
+  end;
+  begin
+    update public.orders set status = 'delivering' where id = v_order.id;
+    raise exception 'Unpaid expedition order moved to delivering';
+  exception when invalid_parameter_value then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'EXPEDITION_PAYMENT_REQUIRED_BEFORE_SHIPPING' then raise exception 'Unexpected error: %', v_message; end if;
+  end;
+
   -- Mark it paid (as Finance/Admin would after the proof) without other triggers.
   set local session_replication_role = replica;
   update public.orders set payment_status = 'paid', paid_amount_idr = total_idr where id = v_order.id;
