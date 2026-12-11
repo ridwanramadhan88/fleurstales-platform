@@ -35,11 +35,11 @@ insert into public.orders(id, order_number, revision, customer_name_snapshot, so
   florist_schedule_override, finance_verified, edit_unlocked, created_at, updated_at, public_tracking_id)
 values
   ('ord-rs-1', 'SMK-RS-1', 1, 'RS Satu', 'whatsapp', 'delivery', 'confirmed', 'Kedamaian',
-   200000, 200000, 0, 0, 'unpaid', 0, 'qris', false, false, false, now(), now(), gen_random_uuid()),
+   200000, 200000, 0, 0, 'unpaid', 0, 'transfer', false, false, false, now(), now(), gen_random_uuid()),
   ('ord-rs-2', 'SMK-RS-2', 1, 'RS Dua', 'whatsapp', 'pickup', 'confirmed', 'Kedamaian',
-   200000, 200000, 0, 0, 'unpaid', 0, 'qris', false, false, false, now(), now(), gen_random_uuid()),
+   200000, 200000, 0, 0, 'unpaid', 0, 'transfer', false, false, false, now(), now(), gen_random_uuid()),
   ('ord-rs-3', 'SMK-RS-3', 1, 'RS Tiga', 'whatsapp', 'pickup', 'confirmed', 'Pahoman',
-   200000, 200000, 0, 0, 'unpaid', 0, 'qris', false, false, false, now(), now(), gen_random_uuid());
+   200000, 200000, 0, 0, 'unpaid', 0, 'transfer', false, false, false, now(), now(), gen_random_uuid());
 set local session_replication_role = origin;
 
 do $items$
