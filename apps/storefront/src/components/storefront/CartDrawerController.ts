@@ -41,6 +41,8 @@ import {
   toExpeditionInput,
   validateExpeditionDraft,
   type ExpeditionDraft,
+  cartHasReadyStock,
+  checkoutBranchesForCart,
 } from '../../domain/expeditionDomain'
 
 type CheckoutStep = 'cart' | 'details' | 'review' | 'summary'
@@ -146,7 +148,6 @@ export const useCartDrawerController = (
   const [birthday, setBirthday] = useState('')
   const [showBirthdayField, setShowBirthdayField] = useState(false)
   const branches = useSettingsStore((state) => state.branches)
-  const activeBranches = useMemo(() => branches.filter((item) => item.isActive), [branches])
   const [branch, setBranch] = useState<BranchId>('')
   const [fulfillment, setFulfillment] = useState<'delivery' | 'pickup'>('delivery')
   const [expedition, setExpedition] = useState(false)
@@ -183,6 +184,12 @@ export const useCartDrawerController = (
 
   const createOrder = useOrdersStore((state) => state.createOrder)
   const catalogProducts = useCatalogStore((state) => state.products)
+  // Christmas / ready-stock products are kept at Kedamaian only.
+  const cartReadyStock = useMemo(() => cartHasReadyStock(lines, catalogProducts), [catalogProducts, lines])
+  const activeBranches = useMemo(
+    () => checkoutBranchesForCart(branches.filter((item) => item.isActive), cartReadyStock),
+    [branches, cartReadyStock],
+  )
   const sizeGuideTemplates = useCatalogStore((state) => state.sizeGuideTemplates)
   const sizeGuideTargets = useCatalogStore((state) => state.sizeGuideTargets)
   const customers = useCustomerStore((state) => state.customers)
@@ -677,7 +684,9 @@ export const useCartDrawerController = (
           error instanceof Error
             ? (/PRODUCT_OUT_OF_STOCK/.test(error.message)
                 ? 'Some products in your cart are no longer in stock. Reduce the quantity or remove them, then try again.'
-                : error.message)
+                : /READY_STOCK_BRANCH_ONLY/.test(error.message)
+                  ? 'Christmas products are available from the Kedamaian branch only. Choose Kedamaian, then try again.'
+                  : error.message)
             : 'We could not place your order. Please check your connection and try again.',
         )
       }

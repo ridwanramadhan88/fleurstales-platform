@@ -1,3 +1,4 @@
+import { skipsFloristSteps } from '../../domain/readyStockOrderDomain'
 import { useEffect, useState } from 'react'
 import type { OrderStatus, OrderTableRow } from '../../types/orders'
 import type { OrderActivityEvent } from '../../store/orderRuntimeStore'
@@ -77,7 +78,7 @@ export const useOrderDetailsActions = ({
       setFloristDialogMode('assign-and-process')
       return
     }
-    if (nextStatus === 'delivering' && order.deliveryMethod === 'expedition'
+    if ((nextStatus === 'delivering' || nextStatus === 'picked_up') && skipsFloristSteps(order)
       && (order.paymentStatus !== 'paid' || (order.paidAmountIdr ?? 0) < order.totalIdr)) {
       setShowPaymentGate(true)
       return
@@ -95,7 +96,7 @@ export const useOrderDetailsActions = ({
   }
 
   const shipmentDialogMode: 'start' | 'edit' =
-    order.status === 'ready' || (order.deliveryMethod === 'expedition' && order.status === 'confirmed') ? 'start' : 'edit'
+    order.status === 'ready' || (skipsFloristSteps(order) && order.status === 'confirmed') ? 'start' : 'edit'
 
   const onShipmentSaved = (result: SaveOrderShipmentResult) => {
     setShowShipmentDialog(false)

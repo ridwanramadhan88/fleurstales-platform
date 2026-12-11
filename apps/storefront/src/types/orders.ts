@@ -299,6 +299,8 @@ export interface OrderTableRow {
   deliveryVehicle?: 'motor' | 'car'
   /** 'expedition' = Kirim ekspedisi (JNE/J&T) from the Kedamaian branch. */
   deliveryMethod?: 'local' | 'expedition'
+  /** Every item is ready stock (e.g. Christmas): no florist steps. */
+  readyStock?: boolean
   shippingZoneId?: string
   shippingCourier?: 'jne_reg' | 'jnt_ez'
   shippingCity?: string

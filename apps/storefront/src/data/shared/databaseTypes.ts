@@ -421,6 +421,8 @@ export interface OrderRow {
   delivery_distance_km?: number | string | null
   delivery_provider?: 'gojek' | 'internal' | 'expedition' | null
   delivery_method?: 'local' | 'expedition' | null
+  /** Every item is a ready-stock (nationwide, non-fresh) product: no florist steps. */
+  ready_stock?: boolean | null
   shipping_zone_id?: string | null
   shipping_courier?: 'jne_reg' | 'jnt_ez' | null
   shipping_city?: string | null

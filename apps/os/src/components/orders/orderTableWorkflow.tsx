@@ -42,12 +42,19 @@ export const getFutureProcessingKind = (
  */
 export const getNextStatus = (
   order: Pick<OrderTableRow, 'status' | 'fulfillment' | 'scheduleDate' | 'scheduleLabel'>
-    & Partial<Pick<OrderTableRow, 'source' | 'deliveryMethod'>>,
+    & Partial<Pick<OrderTableRow, 'source' | 'deliveryMethod' | 'readyStock'>>,
 ): OrderStatus | null => {
   if (order.source === 'customer_app' && order.status === 'pending_verification') return null
   // Kirim ekspedisi: ready stock, no florist steps.
   if (order.deliveryMethod === 'expedition') {
     if (order.status === 'confirmed') return 'delivering'
+    if (order.status === 'delivering') return 'delivered'
+    return null
+  }
+  // Ready stock delivered or picked up locally (Christmas): no florist steps.
+  if (order.readyStock) {
+    if (order.status === 'pending_verification') return 'confirmed'
+    if (order.status === 'confirmed') return order.fulfillment === 'delivery' ? 'delivering' : 'picked_up'
     if (order.status === 'delivering') return 'delivered'
     return null
   }
