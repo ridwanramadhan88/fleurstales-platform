@@ -703,8 +703,9 @@ export const ID_EXACT_TRANSLATIONS: Record<string, string> = {
   'This address is outside our delivery range. Please contact the branch on WhatsApp.': 'Alamat ini di luar jangkauan pengiriman kami. Silakan hubungi cabang lewat WhatsApp.',
   'Chat the branch on WhatsApp': 'Chat cabang lewat WhatsApp',
   // N2: Kirim ekspedisi (JNE / J&T).
-  'Ship across Indonesia': 'Kirim ke luar kota',
-  'In Bandar Lampung city? Choose Delivery: our own courier is faster.': 'Di Kota Bandar Lampung? Pilih Delivery: kurir kami lebih cepat.',
+  'Ship across Indonesia': 'Pengiriman (Seluruh Indonesia)',
+  'Delivery (Bandar Lampung)': 'Pengiriman (Bandar Lampung)',
+  'In Bandar Lampung city? Choose Delivery: our own courier is faster.': 'Di Kota Bandar Lampung? Pilih Pengiriman (Bandar Lampung): kurir kami lebih cepat.',
   'Christmas products are available from the Kedamaian branch only. Choose Kedamaian, then try again.': 'Produk Christmas hanya tersedia di cabang Kedamaian. Pilih Kedamaian, lalu coba lagi.',
   'Sent from Fleurstales Kedamaian, Bandar Lampung, by JNE or J&T.': 'Dikirim dari Fleurstales Kedamaian, Bandar Lampung, lewat JNE atau J&T.',
   'Shipping address': 'Alamat pengiriman',
