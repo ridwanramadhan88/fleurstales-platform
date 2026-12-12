@@ -193,4 +193,14 @@ begin
 end
 $after$;
 
+-- Expedition orders do not take pickup/delivery slot seats.
+do $slots$
+begin
+  if position('o.delivery_method is distinct from ''expedition''' in pg_get_functiondef('private.enforce_order_schedule_capacity()'::regprocedure)) = 0
+     or position('o.delivery_method is distinct from ''expedition''' in pg_get_functiondef('public.get_unavailable_order_slots(text,date)'::regprocedure)) = 0 then
+    raise exception 'Expedition orders still count toward slot capacity';
+  end if;
+end
+$slots$;
+
 rollback;

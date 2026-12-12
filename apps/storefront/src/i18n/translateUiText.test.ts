@@ -346,4 +346,10 @@ describe('admin audit copy (2026-10-18)', () => {
   ])('translates %s', (source, expected) => {
     expect(translateUiText(source, 'id')).toBe(expected)
   })
+
+  it('translates Christmas order messages with the new order numbers', () => {
+    expect(translateUiText('KDM-26-12-11-001 moved to Delivered', 'id')).toBe('KDM-26-12-11-001 dipindahkan ke Terkirim')
+    expect(translateUiText('READY_STOCK_BRANCH_ONLY', 'id')).toBe('Produk Christmas (stok siap) hanya tersedia di cabang Kedamaian.')
+    expect(translateUiText('PRODUCT_OUT_OF_STOCK:Wine Box', 'id')).toBe('Stok Wine Box tidak cukup untuk jumlah ini.')
+  })
 })
