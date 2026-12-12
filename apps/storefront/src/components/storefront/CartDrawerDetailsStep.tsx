@@ -214,7 +214,8 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
           {([
             {
               id: 'delivery' as const,
-              label: 'Delivery',
+              // Our own couriers serve Bandar Lampung only.
+              label: 'Delivery (Bandar Lampung)',
               Icon: DeliveryFillIcon,
               shapeClass: '[clip-path:polygon(2%_4%,98%_1%,96%_98%,1%_96%)]',
             },

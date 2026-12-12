@@ -393,5 +393,6 @@ export const ID_PATTERN_TRANSLATIONS: Array<
   [/^Detected at (.+) instead of scheduled branch (.+)\.$/i, (_full, a, b) => `Terdeteksi di ${a}, bukan di cabang terjadwal ${b}.`],
   [/^Private Finance evidence \u00b7 max (\d+) KB after compression\.$/i, (_full, kb) => `Bukti privat Keuangan \u00b7 maks. ${kb} KB setelah kompresi.`],
   [/^Legacy ledger status: (.+)\. No Finance approval action is required in this workflow\.$/i, (_full, status) => `Status ledger lama: ${status}. Tidak perlu persetujuan Keuangan dalam alur ini.`],
+  [/^(.+) is PAID\. It can now be packed and sent\.$/i, (_full, order) => `${order} LUNAS. Pesanan bisa langsung dikemas dan dikirim.`],
   [/^(.+) is PAID\. Process Order is now available to assign a florist\.$/i, (_full, order) => `${order} LUNAS. Proses Pesanan kini tersedia untuk menugaskan florist.`],
 ]

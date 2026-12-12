@@ -1,3 +1,4 @@
+import { skipsFloristSteps } from '../../domain/readyStockOrderDomain'
 /**
  * @file orderWorkStagePresentation.ts
  * @description How each Admin work stage looks and reads in the Orders list:
@@ -84,15 +85,34 @@ export const formatMinutesLeft = (minutes: number, copy: Copy): string => {
 
 /** One line telling the Admin why this order sits where it does. */
 export const getOrderWorkReason = (
-  order: Pick<OrderTableRow, 'fulfillment'>,
+  order: Pick<OrderTableRow, 'fulfillment'> & Partial<Pick<OrderTableRow, 'deliveryMethod' | 'readyStock'>>,
   priority: OrderPriority,
   copy: Copy,
 ): string => {
-  const kindEn = order.fulfillment === 'delivery' ? 'delivery' : 'pickup'
-  const kindId = order.fulfillment === 'delivery' ? 'antar' : 'ambil'
+  const expedition = order.deliveryMethod === 'expedition'
+  const kindEn = expedition ? 'shipping' : order.fulfillment === 'delivery' ? 'delivery' : 'pickup'
+  const kindId = expedition ? 'kirim' : order.fulfillment === 'delivery' ? 'antar' : 'ambil'
   if (!priority.scheduledAt || !priority.deadline) return copy('No pickup or delivery time yet', 'Belum ada jam ambil/antar')
   const at = hhmm(priority.scheduledAt)
   const start = hhmm(priority.deadline)
+  // Ready stock (Christmas, Kirim ekspedisi): nothing to arrange.
+  if (skipsFloristSteps(order)) {
+    const when = expedition ? '' : ` ${at}`
+    switch (priority.stage) {
+      case 'confirm':
+        return copy(`Confirm before ${kindEn}${when}`, `Konfirmasi sebelum ${kindId}${when}`)
+      case 'payment':
+        return order.fulfillment === 'delivery'
+          ? copy('Must be paid before it is sent', 'Perlu dibayar sebelum dikirim')
+          : copy('Must be paid before it is handed over', 'Perlu dibayar sebelum diambil')
+      case 'handover':
+        return expedition
+          ? copy('Paid: pack and hand to the courier', 'Sudah lunas: kemas dan serahkan ke kurir')
+          : copy(`Ready, ${kindEn}${when}`, `Sudah siap, ${kindId}${when}`)
+      default:
+        break
+    }
+  }
   switch (priority.stage) {
     case 'confirm':
     case 'payment':
