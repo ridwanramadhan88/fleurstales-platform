@@ -95,7 +95,8 @@ export const StorefrontProductCard: FC<StorefrontProductCardProps> = ({
             {product.name}
           </h3>
           <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1 gap-y-0.5">
-            {product.originalPriceIdr && (
+            {/* Crossed-out price only for a real discount. */}
+            {product.originalPriceIdr && product.originalPriceIdr > displayPriceIdr && (
               <span className={isCollection ? 'sf-card-old-price text-black/42 line-through' : 'sf-type-1 text-black/45 line-through'}>
                 {formatIdr(product.originalPriceIdr, formatter)}
               </span>
