@@ -42,7 +42,14 @@ values
   ('ord-rs-2', 'SMK-RS-2', 1, 'RS Dua', 'whatsapp', 'pickup', 'confirmed', 'Kedamaian',
    200000, 200000, 0, 0, 'unpaid', 0, 'transfer', false, false, false, now(), now(), gen_random_uuid()),
   ('ord-rs-3', 'SMK-RS-3', 1, 'RS Tiga', 'whatsapp', 'pickup', 'confirmed', 'Pahoman',
-   200000, 200000, 0, 0, 'unpaid', 0, 'transfer', false, false, false, now(), now(), gen_random_uuid());
+   200000, 200000, 0, 0, 'unpaid', 0, 'transfer', false, false, false, now(), now(), gen_random_uuid()),
+  ('ord-rs-4', 'SMK-RS-4', 1, 'RS Empat', 'whatsapp', 'pickup', 'confirmed', 'Kedamaian',
+   100000, 100000, 0, 0, 'paid', 100000, 'transfer', false, false, false, now(), now(), gen_random_uuid());
+insert into public.orders(id, order_number, revision, customer_name_snapshot, source, fulfillment, status, branch_id,
+  total_idr, items_subtotal_idr, discount_idr, delivery_fee_idr, payment_status, paid_amount_idr, payment_method,
+  florist_schedule_override, finance_verified, edit_unlocked, created_at, updated_at, public_tracking_id, delivery_method)
+values ('ord-rs-5', 'SMK-RS-5', 1, 'RS Lima', 'customer_app', 'delivery', 'confirmed', 'Kedamaian',
+   117000, 100000, 0, 17000, 'paid', 117000, 'transfer', false, false, false, now(), now(), gen_random_uuid(), 'expedition');
 set local session_replication_role = origin;
 
 do $items$
@@ -51,7 +58,9 @@ declare
 begin
   insert into public.order_items(id, order_id, product_id, product_name_snapshot, quantity, unit_price_idr)
   values ('oi-rs-1', 'ord-rs-1', 'rs-xmas', 'RS Xmas', 2, 100000),
-         ('oi-rs-2', 'ord-rs-2', 'rs-xmas', 'RS Xmas', 1, 100000);
+         ('oi-rs-2', 'ord-rs-2', 'rs-xmas', 'RS Xmas', 1, 100000),
+         ('oi-rs-5', 'ord-rs-4', 'rs-xmas', 'RS Xmas', 1, 100000),
+         ('oi-rs-6', 'ord-rs-5', 'rs-xmas', 'RS Xmas', 1, 100000);
 
   select * into v_order from public.orders where id = 'ord-rs-1';
   if not v_order.ready_stock then raise exception 'Ready-stock order not flagged'; end if;
@@ -130,5 +139,29 @@ begin
   end;
 end
 $path$;
+
+-- The whole save path (outer and inner checks) accepts the short paths:
+-- the Admin's "Kirim" / "Sudah diambil" on a paid order.
+do $save$
+declare
+  v_order public.orders%rowtype;
+  v_next text;
+  v_case record;
+begin
+  perform set_config('request.jwt.claims', '{"sub":"e3000000-0000-4000-8000-0000000000a1","role":"authenticated"}', true);
+  for v_case in select * from (values ('ord-rs-4', 'picked_up'), ('ord-rs-5', 'delivering'), ('ord-rs-1', 'delivering')) as t(order_id, next_status) loop
+    select * into v_order from public.orders where id = v_case.order_id;
+    perform public.save_order_operational_state_unchecked(
+      v_order.id, v_order.revision, v_order.revision + 1,
+      jsonb_build_object('status', v_case.next_status),
+      coalesce((select jsonb_agg(to_jsonb(oi)) from public.order_items oi where oi.order_id = v_order.id), '[]'::jsonb),
+      coalesce((select jsonb_agg(to_jsonb(ope)) from public.order_payment_events ope where ope.order_id = v_order.id), '[]'::jsonb));
+    select status into v_next from public.orders where id = v_order.id;
+    if v_next <> v_case.next_status then
+      raise exception '% did not move to %: %', v_case.order_id, v_case.next_status, v_next;
+    end if;
+  end loop;
+end
+$save$;
 
 rollback;
