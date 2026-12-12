@@ -359,7 +359,7 @@ export const StorefrontProductDetailPage: FC<Props> = ({
                     {product.name}
                   </h1>
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    {product.originalPriceIdr && (
+                    {product.originalPriceIdr && product.originalPriceIdr > displayUnitPriceIdr && (
                       <span className="sf-type-2 text-black/42 line-through">{formatIdr(product.originalPriceIdr, formatter)}</span>
                     )}
                     <span className="sf-type-5 font-medium lg:text-[1.4rem]">
