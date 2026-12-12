@@ -362,7 +362,8 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
     if (form.stockQty.trim() !== '' && (!/^\d+$/.test(form.stockQty.trim()) || Number(form.stockQty) > 100000)) {
       nextErrors.push('Stok harus angka bulat 0 atau lebih, atau dikosongkan (tidak dibatasi).')
     }
-    if (form.availability === 'active' && form.images.length !== 1) {
+    // An active product needs a default photo; extra slide photos are allowed (up to 5).
+    if (form.availability === 'active' && form.images.length === 0) {
       nextErrors.push('Foto katalog default wajib diisi untuk produk aktif.')
     }
     const chartChanged = form.sizeTemplateId !== baseline.sizeTemplateId

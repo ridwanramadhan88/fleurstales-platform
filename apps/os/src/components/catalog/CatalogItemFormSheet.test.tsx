@@ -75,6 +75,27 @@ describe('Editing an existing product', () => {
     )
   })
 
+  it('saves an active product that has slide photos besides the default photo', async () => {
+    const product = {
+      ...legacyProduct(),
+      images: [
+        { id: 'img-1', url: 'https://cdn.test/rosy.jpg', storagePath: 'catalog/rosy.jpg', sortOrder: 0, isPrimary: true },
+        { id: 'img-2', url: 'https://cdn.test/rosy-2.jpg', storagePath: 'catalog/rosy-2.jpg', sortOrder: 1, isPrimary: false },
+      ],
+    }
+    useCatalogStore.setState({ products: [product] })
+    const user = userEvent.setup()
+    const onUpdate = renderEditor(product)
+
+    const name = screen.getByDisplayValue('Rosy Grande')
+    await user.clear(name)
+    await user.type(name, 'Rosy Two Photos')
+    await user.click(screen.getByRole('button', { name: 'Simpan perubahan' }))
+
+    expect(screen.queryByText('Foto katalog default wajib diisi untuk produk aktif.')).not.toBeInTheDocument()
+    expect(onUpdate).toHaveBeenCalledWith(expect.objectContaining({ name: 'Rosy Two Photos' }), expect.anything())
+  })
+
   it('saves a name change for a product that has no size chart yet', async () => {
     useCatalogStore.setState({ sizeGuideTargets: [] })
     const user = userEvent.setup()
