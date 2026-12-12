@@ -16,9 +16,9 @@ describe('expeditionDomain', () => {
   it('validates the shipping details in order', () => {
     const base = { address: 'Jl. Melati 5', recipientName: 'Sari', recipientPhone: '081211112222' }
     expect(validateExpeditionDraft({ ...base, draft: EMPTY_EXPEDITION_DRAFT })).toBe('Please choose the destination region.')
-    const draft = { zoneId: 'bodebek', city: 'Kota Bekasi', district: 'Bekasi Selatan', postalCode: '171', courier: 'jnt_ez' as const }
+    const draft = { zoneId: 'bodebek', city: 'Kota Bekasi', district: 'Bekasi Selatan', village: 'Margajaya', postalCode: '171', courier: 'jnt_ez' as const }
     expect(validateExpeditionDraft({ ...base, draft })).toBe('Please add a 5-digit postal code.')
     expect(validateExpeditionDraft({ ...base, draft: { ...draft, postalCode: '17146' } })).toBeNull()
-    expect(toExpeditionInput({ ...base, draft: { ...draft, postalCode: ' 17146 ' } })).toMatchObject({ zoneId: 'bodebek', courier: 'jnt_ez', postalCode: '17146' })
+    expect(toExpeditionInput({ ...base, draft: { ...draft, postalCode: ' 17146 ' } })).toMatchObject({ zoneId: 'bodebek', courier: 'jnt_ez', postalCode: '17146', address: 'Jl. Melati 5, Kel./Desa Margajaya' })
   })
 })

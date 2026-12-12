@@ -325,6 +325,14 @@ export const useCartDrawerController = (
     if (expedition && !expeditionAvailable) setExpedition(false)
   }, [expedition, expeditionAvailable])
 
+  // Christmas carts start on "Pengiriman (Seluruh Indonesia)" until the
+  // customer picks another option.
+  const fulfillmentChosenRef = useRef(false)
+  useEffect(() => {
+    if (expeditionAvailable && !expedition && !fulfillmentChosenRef.current) applyFulfillment('expedition')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expeditionAvailable])
+
   const updateExpeditionDraft = (patch: Partial<ExpeditionDraft>) =>
     setExpeditionDraft((current) => ({ ...current, ...patch }))
   const expeditionRecipient = {
@@ -464,6 +472,7 @@ export const useCartDrawerController = (
     setBranch('')
     setFulfillment('delivery')
     setExpedition(false)
+    fulfillmentChosenRef.current = false
     setExpeditionDraft(EMPTY_EXPEDITION_DRAFT)
     setExpeditionQuote(null)
     setDeliveryDate('')
@@ -484,6 +493,11 @@ export const useCartDrawerController = (
   }
 
   const handleFulfillmentChange = (value: 'delivery' | 'pickup' | 'expedition') => {
+    fulfillmentChosenRef.current = true
+    applyFulfillment(value)
+  }
+
+  function applyFulfillment(value: 'delivery' | 'pickup' | 'expedition') {
     if (value === 'expedition') {
       setExpedition(true)
       setFulfillment('delivery')

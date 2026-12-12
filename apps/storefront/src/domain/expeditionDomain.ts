@@ -1,3 +1,4 @@
+import { composeExpeditionAddress } from './wilayahDomain'
 /**
  * @file expeditionDomain.ts
  * @description "Kirim ekspedisi" (JNE REG / J&T EZ) for products that ship
@@ -15,6 +16,8 @@ export interface ExpeditionDraft {
   zoneId: string
   city: string
   district: string
+  /** Kelurahan/desa, sent as part of the street line. */
+  village: string
   postalCode: string
   courier: ExpeditionCourier | ''
 }
@@ -23,6 +26,7 @@ export const EMPTY_EXPEDITION_DRAFT: ExpeditionDraft = {
   zoneId: '',
   city: '',
   district: '',
+  village: '',
   postalCode: '',
   courier: '',
 }
@@ -82,5 +86,5 @@ export const toExpeditionInput = (input: {
   city: input.draft.city.trim(),
   district: input.draft.district.trim(),
   postalCode: input.draft.postalCode.trim(),
-  address: input.address.trim(),
+  address: composeExpeditionAddress(input.address, input.draft.village),
 })

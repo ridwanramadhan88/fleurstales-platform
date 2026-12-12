@@ -30,7 +30,7 @@ const base = (): CartDrawerViewModel => ({
   fulfillment: 'pickup',
   expedition: false,
   expeditionAvailable: false,
-  expeditionDraft: { zoneId: '', city: '', district: '', postalCode: '', courier: '' },
+  expeditionDraft: { zoneId: '', city: '', district: '', village: '', postalCode: '', courier: '' },
   updateExpeditionDraft: vi.fn(),
   shippingZones: [],
   expeditionQuote: null,

@@ -106,7 +106,7 @@ export const ReviewStep: FC<CartDrawerViewModel> = ({
                   <p>{deliveryAddress}</p>
                   {expedition ? (
                     <>
-                      <p>{[expeditionDraft.district, expeditionDraft.city, expeditionQuote?.zoneName, expeditionDraft.postalCode].filter(Boolean).join(', ')}</p>
+                      <p>{[expeditionDraft.village, expeditionDraft.district, expeditionDraft.city, expeditionQuote?.zoneName, expeditionDraft.postalCode].filter(Boolean).join(', ')}</p>
                       {(() => {
                         const option = expeditionQuote?.options.find((item) => item.courier === expeditionDraft.courier)
                         return option ? <p className="font-medium text-black">{option.label} · {option.etd} · {expeditionQuote?.chargeableKg} kg</p> : null

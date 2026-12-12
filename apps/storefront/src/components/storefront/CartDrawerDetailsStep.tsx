@@ -1,4 +1,4 @@
-import { useEffect, type FC, type ReactNode } from 'react'
+import { useEffect, useState, type FC, type ReactNode } from 'react'
 import { PackageCheck } from 'lucide-react'
 import { DatePickerField, TimeSelectField } from '../ui/date-time-field'
 import type { CartDrawerViewModel } from './CartDrawerController'
@@ -7,6 +7,8 @@ import { useOrderSlotAvailability } from '../../hooks/useOrderSlotAvailability'
 import { DeliveryPinPicker } from './DeliveryPinPicker'
 import { DeliveryVehicleChoice } from './DeliveryVehicleChoice'
 import { LANDMARK_MAX_LENGTH } from '../../domain/deliveryDetailsDomain'
+import { findDistrict, findRegency, postalCodeFor } from '../../domain/wilayahDomain'
+import { useWilayahZone } from '../../hooks/useWilayahZone'
 
 const fieldClass = 'sf-field'
 const textareaClass = 'sf-field sf-textarea'
@@ -136,7 +138,12 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
   setGreetingCardName,
   setStep,
   handleContinueFromDetails,
-}) => (
+}) => {
+  const addressList = useWilayahZone(expedition ? expeditionDraft.zoneId : '')
+  const [manualAddress, setManualAddress] = useState(false)
+  const selectedRegency = findRegency(addressList.data, expeditionDraft.city)
+  const selectedDistrict = findDistrict(selectedRegency, expeditionDraft.district)
+  return (
   <>
     <div className="storefront-checkout-form storefront-checkout-scroll flex-1 space-y-10 overflow-y-auto px-[18px] pb-10 pt-5 sm:px-7 sm:pt-6 lg:px-8">
       <CheckoutSection title="Contact">
@@ -335,40 +342,122 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
             </select>
           </Field>
           <p className="sf-type-1 -mt-2 leading-4 text-black/55">In Bandar Lampung city? Choose Delivery: our own courier is faster.</p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field id="checkoutShippingCity" label="City / regency" required>
-              <input
-                id="checkoutShippingCity"
-                autoComplete="address-level2"
-                value={expeditionDraft.city}
-                onChange={(event) => updateExpeditionDraft({ city: event.target.value })}
-                placeholder="e.g. Kota Bekasi"
-                className={fieldClass}
-              />
-            </Field>
-            <Field id="checkoutShippingDistrict" label="District" required>
-              <input
-                id="checkoutShippingDistrict"
-                autoComplete="address-level3"
-                value={expeditionDraft.district}
-                onChange={(event) => updateExpeditionDraft({ district: event.target.value })}
-                placeholder="e.g. Bekasi Selatan"
-                className={fieldClass}
-              />
-            </Field>
-          </div>
-          <Field id="checkoutShippingPostal" label="Postal code" required>
-            <input
-              id="checkoutShippingPostal"
-              autoComplete="postal-code"
-              inputMode="numeric"
-              maxLength={5}
-              value={expeditionDraft.postalCode}
-              onChange={(event) => updateExpeditionDraft({ postalCode: event.target.value.replace(/\D/g, '') })}
-              placeholder="5 digits"
-              className={fieldClass}
-            />
-          </Field>
+          {addressList.data && !manualAddress ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field id="checkoutShippingCity" label="City / regency" required>
+                <select
+                  id="checkoutShippingCity"
+                  value={expeditionDraft.city}
+                  onChange={(event) => updateExpeditionDraft({ city: event.target.value, district: '', village: '', postalCode: '' })}
+                  className={`${fieldClass} sf-branch-select`}
+                >
+                  <option value="" disabled>Choose city / regency</option>
+                  {addressList.data.regencies.map((regency) => (
+                    <option key={regency.name} value={regency.name}>{regency.name}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field id="checkoutShippingDistrict" label="District" required>
+                <select
+                  id="checkoutShippingDistrict"
+                  value={expeditionDraft.district}
+                  disabled={!selectedRegency}
+                  onChange={(event) => updateExpeditionDraft({ district: event.target.value, village: '', postalCode: '' })}
+                  className={`${fieldClass} sf-branch-select`}
+                >
+                  <option value="" disabled>Choose district</option>
+                  {selectedRegency?.districts.map((district) => (
+                    <option key={district.name} value={district.name}>{district.name}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field id="checkoutShippingVillage" label="Village" required>
+                <select
+                  id="checkoutShippingVillage"
+                  value={expeditionDraft.village}
+                  disabled={!selectedDistrict}
+                  onChange={(event) => updateExpeditionDraft({
+                    village: event.target.value,
+                    postalCode: postalCodeFor(selectedDistrict, event.target.value) || expeditionDraft.postalCode,
+                  })}
+                  className={`${fieldClass} sf-branch-select`}
+                >
+                  <option value="" disabled>Choose village</option>
+                  {selectedDistrict?.villages.map(([name]) => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field id="checkoutShippingPostal" label="Postal code" required>
+                <input
+                  id="checkoutShippingPostal"
+                  autoComplete="postal-code"
+                  inputMode="numeric"
+                  maxLength={5}
+                  value={expeditionDraft.postalCode}
+                  onChange={(event) => updateExpeditionDraft({ postalCode: event.target.value.replace(/\D/g, '') })}
+                  placeholder="5 digits"
+                  className={fieldClass}
+                />
+              </Field>
+              <button
+                type="button"
+                onClick={() => setManualAddress(true)}
+                className="sf-type-1 -mt-2 justify-self-start text-left text-black/55 underline underline-offset-2 sm:col-span-2"
+              >
+                Can't find your area? Type it in
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field id="checkoutShippingCity" label="City / regency" required>
+                  <input
+                    id="checkoutShippingCity"
+                    autoComplete="address-level2"
+                    value={expeditionDraft.city}
+                    onChange={(event) => updateExpeditionDraft({ city: event.target.value })}
+                    placeholder="e.g. Kota Bekasi"
+                    className={fieldClass}
+                  />
+                </Field>
+                <Field id="checkoutShippingDistrict" label="District" required>
+                  <input
+                    id="checkoutShippingDistrict"
+                    autoComplete="address-level3"
+                    value={expeditionDraft.district}
+                    onChange={(event) => updateExpeditionDraft({ district: event.target.value })}
+                    placeholder="e.g. Bekasi Selatan"
+                    className={fieldClass}
+                  />
+                </Field>
+                <Field id="checkoutShippingVillage" label="Village">
+                  <input
+                    id="checkoutShippingVillage"
+                    value={expeditionDraft.village}
+                    onChange={(event) => updateExpeditionDraft({ village: event.target.value })}
+                    placeholder="e.g. Margajaya"
+                    className={fieldClass}
+                  />
+                </Field>
+                <Field id="checkoutShippingPostal" label="Postal code" required>
+                  <input
+                    id="checkoutShippingPostal"
+                    autoComplete="postal-code"
+                    inputMode="numeric"
+                    maxLength={5}
+                    value={expeditionDraft.postalCode}
+                    onChange={(event) => updateExpeditionDraft({ postalCode: event.target.value.replace(/\D/g, '') })}
+                    placeholder="5 digits"
+                    className={fieldClass}
+                  />
+                </Field>
+              </div>
+              {expeditionDraft.zoneId && !addressList.data && !addressList.failed && (
+                <p className="sf-type-1 -mt-2 text-black/55">Loading the area list…</p>
+              )}
+            </>
+          )}
           <Field id="checkoutDeliveryAddress" label="Street address" required>
             <textarea
               id="checkoutDeliveryAddress"
@@ -376,7 +465,7 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
               autoComplete="street-address"
               value={deliveryAddress}
               onChange={(event) => setDeliveryAddress(event.target.value)}
-              placeholder="Street, house number, RT/RW, village"
+              placeholder="Street, house number, RT/RW"
               className={textareaClass}
             />
           </Field>
@@ -558,4 +647,5 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
       </button>
     </footer>
   </>
-)
+  )
+}
