@@ -515,12 +515,10 @@ export const StorefrontProductDetailPage: FC<Props> = ({
                   {canPurchase ? "Add to cart" : soldOut ? "Sold out" : requiresSizeSelection ? "Select a size" : "Unavailable"}
                 </button>
 
-                {(product.shipsNationwide || stockQty !== null) && (
+                {/* The stock count stays internal (Owner, 12 Des): buyers only see "Sold out". */}
+                {product.shipsNationwide && (
                   <div className="space-y-1 sf-type-1 text-black/60">
-                    {product.shipsNationwide && <p>Ships across Indonesia via JNE or J&amp;T.</p>}
-                    {stockQty !== null && stockQty > 0 && (
-                      <p><span>Stock left</span> {stockQty}</p>
-                    )}
+                    <p>Ships across Indonesia via JNE or J&amp;T.</p>
                   </div>
                 )}
                 {(product.shipsNationwide || soldOut) && whatsappHref && (
