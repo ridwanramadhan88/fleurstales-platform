@@ -342,17 +342,18 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
             </select>
           </Field>
           <p className="sf-type-1 -mt-2 leading-4 text-black/55">In Bandar Lampung city? Choose Delivery: our own courier is faster.</p>
-          {addressList.data && !manualAddress ? (
+          {!manualAddress && !addressList.failed ? (
             <div className="grid gap-4 sm:grid-cols-2">
               <Field id="checkoutShippingCity" label="City / regency" required>
                 <select
                   id="checkoutShippingCity"
                   value={selectedRegency ? expeditionDraft.city : ''}
+                  disabled={!addressList.data}
                   onChange={(event) => updateExpeditionDraft({ city: event.target.value, district: '', village: '', postalCode: '' })}
                   className={`${fieldClass} sf-branch-select`}
                 >
-                  <option value="">Choose city / regency</option>
-                  {addressList.data.regencies.map((regency) => (
+                  <option value="">{expeditionDraft.zoneId && !addressList.data ? 'Loading the area list…' : 'Choose city / regency'}</option>
+                  {(addressList.data?.regencies ?? []).map((regency) => (
                     <option key={regency.name} value={regency.name}>{regency.name}</option>
                   ))}
                 </select>
@@ -453,9 +454,6 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
                   />
                 </Field>
               </div>
-              {expeditionDraft.zoneId && !addressList.data && !addressList.failed && (
-                <p className="sf-type-1 -mt-2 text-black/55">Loading the area list…</p>
-              )}
             </>
           )}
           <Field id="checkoutDeliveryAddress" label="Street address" required>
