@@ -467,6 +467,7 @@ export const ID_STRICT_TRANSLATIONS: Record<string, string> = {
   'No product matches.': 'Tidak ada produk yang cocok.',
   'Message customer': 'Kirim pesan ke pelanggan',
   'After payment is confirmed, the order can go into production.': 'Setelah pembayaran dikonfirmasi, pesanan bisa masuk produksi.',
+  'After payment is confirmed, the order can be packed and sent.': 'Setelah pembayaran dikonfirmasi, pesanan bisa dikemas dan dikirim.',
   'Choose from Library': 'Pilih dari galeri',
   // One menu (UX plan PR 8).
   'Balances': 'Saldo',
@@ -801,6 +802,7 @@ export const ID_STRICT_PATTERN_TRANSLATIONS: Array<
   [/^([A-Z]{2,5}-\d{4}-\d{3,}) moved to (.+)$/, (_full, orderNumber, status) => `${orderNumber} dipindahkan ke ${ID_STRICT_TRANSLATIONS[status] ?? status}`],
   [/^Assigned to (.+)\.$/, (_full, florist) => `Ditugaskan ke ${florist}.`],
   [/^Payment already confirmed\. Assigned to (.+?)( with a schedule override)?\.$/, (_full, florist, override) => `Pembayaran sudah dikonfirmasi. Ditugaskan ke ${florist}${override ? ' di luar jadwal' : ''}.`],
+  [/^([A-Z]{2,5}-[\d-]{4,}) is PAID\. It can now be packed and sent\.$/, (_full, orderNumber) => `${orderNumber} LUNAS. Pesanan bisa langsung dikemas dan dikirim.`],
   [/^([A-Z]{2,5}-\d{4}-\d{3,}) is PAID\. Process Order is now available to assign a florist\.$/, (_full, orderNumber) => `${orderNumber} LUNAS. Proses Pesanan kini bisa dipakai untuk menugaskan perangkai bunga.`],
   [/^([A-Z]{2,5}-\d{4}-\d{3,}) was refunded from the selected account\.$/, (_full, orderNumber) => `Dana ${orderNumber} sudah dikembalikan dari akun yang dipilih.`],
   [/^([A-Z]{2,5}-\d{4}-\d{3,}) verified$/, (_full, orderNumber) => `${orderNumber} terverifikasi`],

@@ -62,7 +62,7 @@ export const OrderDeliveryDestination: FC<Props> = ({ order, canEdit }) => {
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        {pin ? (
+        {order.deliveryMethod === 'expedition' ? null : pin ? (
           <a
             href={googleMapsUrlForPin(pin)}
             target="_blank"
