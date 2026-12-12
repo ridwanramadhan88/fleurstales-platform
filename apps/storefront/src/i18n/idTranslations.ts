@@ -720,6 +720,8 @@ export const ID_EXACT_TRANSLATIONS: Record<string, string> = {
   'Street address': 'Alamat jalan',
   'Street, house number, RT/RW, village': 'Jalan, nomor rumah, RT/RW, kelurahan',
   'Village': 'Kelurahan / desa',
+  'Add date of birth': 'Tambah tanggal lahir',
+  'Date of birth': 'Tanggal lahir',
   'Choose city / regency': 'Pilih kota / kabupaten',
   'Choose district': 'Pilih kecamatan',
   'Choose village': 'Pilih kelurahan / desa',

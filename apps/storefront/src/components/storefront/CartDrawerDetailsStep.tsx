@@ -207,10 +207,10 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
             onClick={() => setShowBirthdayField(true)}
             className="text-left sf-type-2 font-medium text-[#00813f]"
           >
-            Add birthday
+            Add date of birth
           </button>
         ) : (
-          <Field label="Birthday">
+          <Field label="Date of birth">
             <DatePickerField value={birthday} onChange={setBirthday} className={pickerClass} />
           </Field>
         )}
@@ -272,7 +272,7 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
             onChange={(event) => setBranch(event.target.value)}
             className={`${fieldClass} sf-branch-select`}
           >
-            <option value="" disabled>Select branch</option>
+            <option value="">Select branch</option>
             {activeBranches.map((option) => (
               <option key={option.id} value={option.id}>{option.name}</option>
             ))}
@@ -332,10 +332,10 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
             <select
               id="checkoutShippingZone"
               value={expeditionDraft.zoneId}
-              onChange={(event) => updateExpeditionDraft({ zoneId: event.target.value })}
+              onChange={(event) => updateExpeditionDraft({ zoneId: event.target.value, city: '', district: '', village: '', postalCode: '' })}
               className={`${fieldClass} sf-branch-select`}
             >
-              <option value="" disabled>Choose region</option>
+              <option value="">Choose region</option>
               {shippingZones.map((zone) => (
                 <option key={zone.id} value={zone.id}>{zone.name}</option>
               ))}
@@ -347,11 +347,11 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
               <Field id="checkoutShippingCity" label="City / regency" required>
                 <select
                   id="checkoutShippingCity"
-                  value={expeditionDraft.city}
+                  value={selectedRegency ? expeditionDraft.city : ''}
                   onChange={(event) => updateExpeditionDraft({ city: event.target.value, district: '', village: '', postalCode: '' })}
                   className={`${fieldClass} sf-branch-select`}
                 >
-                  <option value="" disabled>Choose city / regency</option>
+                  <option value="">Choose city / regency</option>
                   {addressList.data.regencies.map((regency) => (
                     <option key={regency.name} value={regency.name}>{regency.name}</option>
                   ))}
@@ -360,12 +360,12 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
               <Field id="checkoutShippingDistrict" label="District" required>
                 <select
                   id="checkoutShippingDistrict"
-                  value={expeditionDraft.district}
+                  value={selectedDistrict ? expeditionDraft.district : ''}
                   disabled={!selectedRegency}
                   onChange={(event) => updateExpeditionDraft({ district: event.target.value, village: '', postalCode: '' })}
                   className={`${fieldClass} sf-branch-select`}
                 >
-                  <option value="" disabled>Choose district</option>
+                  <option value="">Choose district</option>
                   {selectedRegency?.districts.map((district) => (
                     <option key={district.name} value={district.name}>{district.name}</option>
                   ))}
@@ -374,7 +374,7 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
               <Field id="checkoutShippingVillage" label="Village" required>
                 <select
                   id="checkoutShippingVillage"
-                  value={expeditionDraft.village}
+                  value={selectedDistrict?.villages.some(([name]) => name === expeditionDraft.village) ? expeditionDraft.village : ''}
                   disabled={!selectedDistrict}
                   onChange={(event) => updateExpeditionDraft({
                     village: event.target.value,
@@ -382,7 +382,7 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
                   })}
                   className={`${fieldClass} sf-branch-select`}
                 >
-                  <option value="" disabled>Choose village</option>
+                  <option value="">Choose village</option>
                   {selectedDistrict?.villages.map(([name]) => (
                     <option key={name} value={name}>{name}</option>
                   ))}
