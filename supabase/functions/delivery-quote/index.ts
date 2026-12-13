@@ -5,7 +5,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.110.8'
 // short-lived quote. The fee itself is computed in the database from the quote.
 
 const MAX_BODY_BYTES = 2048
-const ROUTES_URL = 'https://routes.googleapis.com/distance/v2:computeRoutes'
+const ROUTES_URL = 'https://routes.googleapis.com/directions/v2:computeRoutes'
 
 const configuredOrigins = (): string[] => (Deno.env.get('FLEURSTALES_ALLOWED_ORIGINS') ?? '')
   .split(',').map((value) => value.trim()).filter(Boolean)

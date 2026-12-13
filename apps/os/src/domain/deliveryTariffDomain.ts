@@ -30,8 +30,9 @@ export const validateDeliveryTariff = (tariff: DeliveryTariff | undefined): stri
   if (!Number.isFinite(tariff.maxKm) || tariff.maxKm <= 0 || tariff.maxKm > 100) {
     return 'Maximum distance must be between 1 and 100 km.'
   }
-  if (tariff.motorMaxItems !== null && (!Number.isInteger(tariff.motorMaxItems) || tariff.motorMaxItems < 1)) {
-    return 'Motor product limit must be a whole number of at least 1.'
+  // 0 = car only: every order goes by car.
+  if (tariff.motorMaxItems !== null && (!Number.isInteger(tariff.motorMaxItems) || tariff.motorMaxItems < 0)) {
+    return 'Motor product limit must be a whole number (0 = car only).'
   }
   return null
 }
