@@ -14,6 +14,9 @@ begin
   if position('ready_stock' in pg_get_functiondef('public.save_order_operational_state_unchecked(text,integer,integer,jsonb,jsonb,jsonb)'::regprocedure)) = 0 then
     raise exception 'Status path does not know ready-stock orders';
   end if;
+  if position('auto_confirm_ready_stock_storefront_order' in pg_get_functiondef('public.create_storefront_order(text,jsonb,text,text,date,time,jsonb,text,text,text,text,text,text,text,jsonb)'::regprocedure)) = 0 then
+    raise exception 'Website ready-stock orders are not confirmed automatically';
+  end if;
   if position('readyStock' in pg_get_functiondef('public.get_order_public_status(text)'::regprocedure)) = 0 then
     raise exception 'Tracking page does not know ready-stock orders';
   end if;

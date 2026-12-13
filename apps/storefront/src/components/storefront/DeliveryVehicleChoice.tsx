@@ -38,6 +38,21 @@ export const DeliveryVehicleChoice: FC<Pick<CartDrawerViewModel, 'deliveryFee' |
     return <p className="sf-type-1 leading-4 text-black/55">Calculating the delivery fee…</p>
   }
 
+  // Branches that deliver by car only (motorbike limit 0): no choice to show.
+  if (deliveryFee.motorMaxItems === 0) {
+    return (
+      <div className="space-y-1">
+        <p className="sf-type-1 leading-4 text-black/65">Delivered by our own car courier.</p>
+        {deliveryFee.feeIdr !== null && (
+          <p className="sf-type-2 font-medium text-black">
+            {formatRupiah(deliveryFee.feeIdr)}
+            {deliveryFee.distanceKm !== null && <span className="font-normal text-black/60"> · {deliveryFee.distanceKm} km</span>}
+          </p>
+        )}
+      </div>
+    )
+  }
+
   const forced = deliveryFee.forcedReason !== null
   const options = [
     { id: 'motor' as const, label: 'Motor' },

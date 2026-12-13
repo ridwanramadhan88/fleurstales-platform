@@ -16,7 +16,8 @@ describe('deliveryTariffDomain', () => {
 
   it('rejects impossible values when enabled', () => {
     expect(validateDeliveryTariff({ ...tariff, maxKm: 0 })).toMatch(/Maximum distance/)
-    expect(validateDeliveryTariff({ ...tariff, motorMaxItems: 0 })).toMatch(/Motor product limit/)
+    expect(validateDeliveryTariff({ ...tariff, motorMaxItems: -1 })).toMatch(/Motor product limit/)
+    expect(validateDeliveryTariff({ ...tariff, motorMaxItems: 0 })).toBeNull()
     expect(validateDeliveryTariff({ ...tariff, car: { ...tariff.car, perKmIdr: -1 } })).toMatch(/zero or greater/)
     expect(validateDeliveryTariff(tariff)).toBeNull()
   })
