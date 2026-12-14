@@ -32,8 +32,8 @@ interface LeafletLike {
   divIcon: (options?: Record<string, unknown>) => unknown
 }
 
-const TILES = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 const FALLBACK_CENTER: DeliveryPin = { latitude: -5.4294, longitude: 105.261 }
 
 interface Props {
@@ -101,7 +101,7 @@ export const DeliveryPinPicker: FC<Props> = ({ id, value, onChange, center, inva
       const start = value ?? center ?? FALLBACK_CENTER
       const map = L.map(element, { zoomControl: true, attributionControl: true, scrollWheelZoom: false })
         .setView([start.latitude, start.longitude], value ? 17 : 14)
-      L.tileLayer(TILES, { maxZoom: 20, subdomains: 'abcd', attribution: ATTRIBUTION }).addTo(map)
+      L.tileLayer(TILES, { maxZoom: 19, attribution: ATTRIBUTION }).addTo(map)
       map.on('click', (event) => {
         const next = toDeliveryPin(event.latlng.lat, event.latlng.lng)
         if (next) onChangeRef.current(next)

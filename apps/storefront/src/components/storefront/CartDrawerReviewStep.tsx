@@ -272,7 +272,7 @@ export const ReviewStep: FC<CartDrawerViewModel> = ({
         {detailsError && <p role="alert" className="col-span-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{detailsError}</p>}
         <button type="button" onClick={() => setStep('details')} className="sf-secondary-action px-5">Back</button>
         <button type="button" onClick={handleConfirmOrder} className="sf-primary-action tap-scale px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00813f]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f0e6dd] sm:px-6">
-          Place order · {formatIdr(grandTotalIdr, formatter)}
+          {`Place order · ${formatIdr(grandTotalIdr, formatter)}`}
         </button>
       </footer>
     </>

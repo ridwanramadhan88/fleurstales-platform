@@ -69,8 +69,8 @@ interface Props {
 }
 
 const DEFAULT_ZOOM = 18
-const VOYAGER_TILES = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
-const MAP_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+const VOYAGER_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+const MAP_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
 const cssColor = (name: string, fallback: string): string => {
   if (typeof window === 'undefined') return fallback
@@ -134,8 +134,7 @@ export const OpenStreetMapPicker: FC<Props> = ({
     }).setView(pointTuple(location), DEFAULT_ZOOM)
 
     L.tileLayer(VOYAGER_TILES, {
-      maxZoom: 20,
-      subdomains: 'abcd',
+      maxZoom: 19,
       attribution: MAP_ATTRIBUTION,
       crossOrigin: true,
     }).addTo(map)
