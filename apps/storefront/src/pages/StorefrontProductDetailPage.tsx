@@ -171,6 +171,8 @@ export const StorefrontProductDetailPage: FC<Props> = ({
       id: product.productId,
       name: product.name,
       category: product.category,
+      occasionTags: product.occasionTags,
+      productType: product.productType,
       priceIdr: getDisplayPriceIdr(product),
     });
   }, [product.productId]);

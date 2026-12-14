@@ -220,11 +220,17 @@ export const useCartDrawerController = (
   )
 
   // Meta Pixel: product codes (e.g. XMS-000002) identify cart contents.
-  const pixelLines = (): MetaPixelLine[] => lines.map((line) => ({
-    id: catalogProducts.find((product) => product.id === line.productId)?.productId ?? line.productId,
-    quantity: line.quantity,
-    unitPriceIdr: line.unitPriceIdr,
-  }))
+  const pixelLines = (): MetaPixelLine[] => lines.map((line) => {
+    const product = catalogProducts.find((item) => item.id === line.productId)
+    return {
+      id: product?.productId ?? line.productId,
+      quantity: line.quantity,
+      unitPriceIdr: line.unitPriceIdr,
+      category: product?.category,
+      occasionTags: product?.occasionTags,
+      productType: product?.productType,
+    }
+  })
   const checkoutTrackedRef = useRef(false)
   useEffect(() => {
     if (step === 'cart' || step === 'summary') {
