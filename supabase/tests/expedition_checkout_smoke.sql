@@ -3,6 +3,9 @@
 -- and real cost booked in Finance, tracking shows courier and resi. Rolls back.
 begin;
 
+-- Known baseline: the live Kedamaian branch may have the distance tariff on.
+update public.branches set delivery_tariff_enabled = false where id = 'Kedamaian';
+
 do $static$
 begin
   if not has_function_privilege('anon', 'public.quote_expedition_shipping(jsonb,text)', 'EXECUTE') then

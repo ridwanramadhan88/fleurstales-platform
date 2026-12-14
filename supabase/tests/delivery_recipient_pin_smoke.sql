@@ -3,6 +3,9 @@
 -- tracking shows them. Rolls back.
 begin;
 
+-- Known baseline: the live Kedamaian branch may have the distance tariff on.
+update public.branches set delivery_tariff_enabled = false where id = 'Kedamaian';
+
 do $static$
 begin
   if to_regprocedure('public.create_storefront_order(text,jsonb,text,text,date,time without time zone,jsonb,text,text,text,text,text,text,text)') is not null then

@@ -35,6 +35,9 @@ begin
   where p.is_active limit 1;
   v_items := jsonb_build_array(jsonb_build_object('productId', v_variant.product_id, 'variantId', v_variant.variant_id, 'quantity', 1));
   select delivery_fee_idr into v_flat from public.branches where id = 'Kedamaian';
+  -- Start from a known baseline: the live branch may already have the
+  -- distance tariff switched on. Everything here is rolled back.
+  update public.branches set delivery_tariff_enabled = false where id = 'Kedamaian';
 
   -- Tariff off: flat fee, vehicle only recorded.
   v_details := '{"recipientName":"Ibu Ratna","recipientPhone":"0812 7788 2010","latitude":-5.38,"longitude":105.26,"landmark":"Pagar hitam","vehicle":"motor"}';
