@@ -21,6 +21,7 @@ import { PurchaseConfirmationQueue } from '../inventory/PurchaseConfirmationQueu
 import { OperationsSettingsEntry } from './OperationsSettingsEntry'
 import { FinanceHomeWork, HrHomeWork } from './HomeWorkCards'
 import { RevenueTrendCard } from './RevenueTrendCard'
+import { StorefrontAnalyticsCard } from './StorefrontAnalyticsCard'
 
 export interface DashboardTabProps {
   activeBranch: BranchFilter
@@ -65,6 +66,7 @@ export const DashboardTab: FC<DashboardTabProps> = ({
               late orders are counted in the cards above. */}
           {inventoryEnabled && <PurchaseConfirmationQueue hideWhenEmpty />}
           <RevenueTrendCard activeBranch={activeBranch} onOpenRevenue={() => onNavigate(toAppTab('revenue'))} />
+          <StorefrontAnalyticsCard />
         </>
       )}
 
