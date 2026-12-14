@@ -24,6 +24,9 @@ begin
      or has_table_privilege('authenticated', 'public.storefront_events', 'SELECT') then
     raise exception 'storefront_events must not be directly readable or writable by browsers';
   end if;
+  if position('ev_bursts' in pg_get_functiondef('public.get_storefront_analytics(date,date)'::regprocedure)) = 0 then
+    raise exception 'storefront analytics must leave out bursts of machine visits';
+  end if;
   if not exists (select 1 from cron.job where jobname = 'prune-storefront-events') then
     raise exception 'prune-storefront-events cron job is missing';
   end if;

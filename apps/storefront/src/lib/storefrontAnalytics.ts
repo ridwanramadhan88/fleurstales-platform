@@ -11,7 +11,10 @@
  * a failure is silently dropped so analytics can never break the shop.
  *
  * Only the production storefront host records (same rule as the Meta Pixel),
- * so local, test and preview builds stay silent.
+ * so local, test and preview builds stay silent. Automated browsers (ad
+ * review, crawlers, headless tools) are not recorded, and a page loaded in the
+ * background (Instagram/Facebook preloading an ad link, browser prerender)
+ * is only counted once a person actually sees it.
  */
 
 import { resolveSupabaseConfig } from '../data/shared/supabaseConfig'
@@ -48,6 +51,18 @@ let enabled = false
 let queue: QueuedEvent[] = []
 let flushTimer: ReturnType<typeof setTimeout> | null = null
 let lastPagePath: string | null = null
+let seen = false
+let held: QueuedEvent[] = []
+
+const BOT_PATTERN = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|facebookexternalhit|facebookcatalog|meta-externalagent|meta-externalads|meta-externalfetcher|preview|phantom|puppeteer|playwright|selenium/i
+
+/** True for automated browsers that should never count as visitors. */
+export const isAutomatedBrowser = (userAgent: string, webdriver: boolean | undefined): boolean =>
+  webdriver === true || BOT_PATTERN.test(userAgent)
+
+/** True while the page has not been shown to a person yet (preloaded or prerendered). */
+export const isHiddenPage = (visibilityState: string, prerendering: boolean | undefined): boolean =>
+  prerendering === true || visibilityState !== 'visible'
 
 const uuid = (): string => {
   const cryptoApi = typeof crypto !== 'undefined' ? crypto : undefined
@@ -178,9 +193,24 @@ export const trackStorefrontEvent = (input: StorefrontEventInput): void => {
       ...attribution(),
       device: deviceFromWidth(window.innerWidth || 0),
     })
+    if (!seen) {
+      held.push(queue.pop() as QueuedEvent)
+      return
+    }
     if (queue.length >= MAX_BATCH) flush(false)
     else scheduleFlush()
   } catch { /* never break the shop */ }
+}
+
+/** First time the page is on screen: release what was recorded while hidden. */
+const markSeen = (): void => {
+  if (seen) return
+  seen = true
+  if (held.length > 0) {
+    queue.push(...held)
+    held = []
+    scheduleFlush()
+  }
 }
 
 const trackPage = (): void => {
@@ -194,7 +224,13 @@ const trackPage = (): void => {
 export const initStorefrontAnalytics = (isProductionHost: boolean): void => {
   if (enabled || !isProductionHost || typeof window === 'undefined') return
   if (!endpoint()) return
+  if (isAutomatedBrowser(navigator.userAgent || '', navigator.webdriver)) return
   enabled = true
+  const doc = document as Document & { prerendering?: boolean }
+  const checkSeen = () => { if (!isHiddenPage(doc.visibilityState, doc.prerendering)) markSeen() }
+  checkSeen()
+  document.addEventListener('visibilitychange', checkSeen)
+  document.addEventListener('prerenderingchange', checkSeen)
   trackPage()
   const wrap = (method: 'pushState' | 'replaceState') => {
     const original = window.history[method].bind(window.history)
@@ -206,7 +242,7 @@ export const initStorefrontAnalytics = (isProductionHost: boolean): void => {
   wrap('pushState')
   wrap('replaceState')
   window.addEventListener('popstate', trackPage)
-  window.addEventListener('pagehide', () => flush(true))
+  window.addEventListener('pagehide', () => { if (seen) flush(true) })
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') flush(true)
   })
