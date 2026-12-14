@@ -7,6 +7,8 @@ export interface LookbookShot {
   url: string
   productId: string
   productName: string
+  /** Image description when the photo carries designed promo text. */
+  alt?: string
 }
 
 /**
@@ -67,7 +69,7 @@ export const SeasonalLookbook: FC<Props> = ({ shots, onOpen }) => {
             onClick={() => onOpen(shot.productId)}
             aria-label={`Open ${shot.productName}`}
           >
-            <img src={shot.url} alt={shot.productName} loading="lazy" decoding="async" draggable={false} />
+            <img src={shot.url} alt={shot.alt ?? shot.productName} loading="lazy" decoding="async" draggable={false} />
           </button>
         ))}
       </div>
