@@ -28,3 +28,20 @@ describe('storefront analytics', () => {
     expect(() => trackStorefrontEvent({ event: 'add_to_cart', productCode: 'XMS-000002', quantity: 1, valueIdr: 945000 })).not.toThrow()
   })
 })
+
+describe('storefront analytics: who counts as a visitor', () => {
+  it('skips automated browsers (ad review, crawlers, headless tools)', async () => {
+    const { isAutomatedBrowser } = await import('./storefrontAnalytics')
+    expect(isAutomatedBrowser('facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)', false)).toBe(true)
+    expect(isAutomatedBrowser('Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/131.0 Safari/537.36', false)).toBe(true)
+    expect(isAutomatedBrowser('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Mobile/15E148 Instagram 360.0', true)).toBe(true)
+    expect(isAutomatedBrowser('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Instagram 360.0.0.0', false)).toBe(false)
+  })
+
+  it('treats preloaded and prerendered pages as not seen yet', async () => {
+    const { isHiddenPage } = await import('./storefrontAnalytics')
+    expect(isHiddenPage('hidden', false)).toBe(true)
+    expect(isHiddenPage('visible', true)).toBe(true)
+    expect(isHiddenPage('visible', undefined)).toBe(false)
+  })
+})
