@@ -92,18 +92,62 @@ const track = (event: string, params: FbqParams, eventId?: string) => {
 export interface MetaPixelProduct {
   id: string
   name: string
+  /** Primary occasion (Catalog category), e.g. "Christmas". */
   category?: string
+  /** Every occasion the product is tagged with (primary included or not). */
+  occasionTags?: string[]
+  /** Arrangement type, e.g. "Hampers". */
+  productType?: string
   priceIdr: number
+}
+
+const cleanList = (values: Array<string | undefined | null>): string[] => {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const raw of values) {
+    const value = (raw ?? '').trim()
+    if (!value || seen.has(value.toLowerCase())) continue
+    seen.add(value.toLowerCase())
+    out.push(value)
+  }
+  return out
+}
+
+/**
+ * Occasion parameters for retargeting. Website Custom Audiences and Custom
+ * Conversions filter on event parameters, so every commerce event carries:
+ * - content_category: the occasion(s), comma separated (standard parameter);
+ * - occasion: the primary occasion of a single product;
+ * - occasions: every occasion, wrapped in pipes ("|Christmas|Hari Ibu|") so an
+ *   audience rule "occasions contains |Christmas|" never matches a longer name.
+ */
+export const occasionParams = (products: Array<Pick<MetaPixelProduct, 'category' | 'occasionTags'>>): FbqParams => {
+  const occasions = cleanList(products.flatMap((product) => [product.category, ...(product.occasionTags ?? [])]))
+  if (occasions.length === 0) return {}
+  const params: FbqParams = {
+    content_category: occasions.join(', '),
+    occasions: '|' + occasions.join('|') + '|',
+  }
+  const primary = cleanList(products.map((product) => product.category))
+  if (primary.length === 1) params.occasion = primary[0]
+  return params
+}
+
+const productTypeParams = (products: Array<Pick<MetaPixelProduct, 'productType'>>): FbqParams => {
+  const types = cleanList(products.map((product) => product.productType))
+  return types.length === 0 ? {} : { product_types: '|' + types.join('|') + '|' }
 }
 
 export const trackViewContent = (product: MetaPixelProduct): void =>
   track('ViewContent', {
     content_ids: [product.id],
     content_name: product.name,
-    content_category: product.category,
     content_type: 'product',
+    contents: [{ id: product.id, quantity: 1, item_price: product.priceIdr }],
     value: product.priceIdr,
     currency: META_PIXEL_CURRENCY,
+    ...occasionParams([product]),
+    ...productTypeParams([product]),
   })
 
 export const trackAddToCart = (product: MetaPixelProduct, quantity: number): void =>
@@ -111,15 +155,20 @@ export const trackAddToCart = (product: MetaPixelProduct, quantity: number): voi
     content_ids: [product.id],
     content_name: product.name,
     content_type: 'product',
-    contents: [{ id: product.id, quantity }],
+    contents: [{ id: product.id, quantity, item_price: product.priceIdr }],
     value: product.priceIdr * quantity,
     currency: META_PIXEL_CURRENCY,
+    ...occasionParams([product]),
+    ...productTypeParams([product]),
   })
 
 export interface MetaPixelLine {
   id: string
   quantity: number
   unitPriceIdr: number
+  category?: string
+  occasionTags?: string[]
+  productType?: string
 }
 
 const lineParams = (lines: MetaPixelLine[]) => ({
@@ -128,6 +177,8 @@ const lineParams = (lines: MetaPixelLine[]) => ({
   content_type: 'product',
   num_items: lines.reduce((sum, line) => sum + line.quantity, 0),
   currency: META_PIXEL_CURRENCY,
+  ...occasionParams(lines),
+  ...productTypeParams(lines),
 })
 
 export const trackInitiateCheckout = (lines: MetaPixelLine[]): void =>

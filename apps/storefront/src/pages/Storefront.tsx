@@ -612,7 +612,14 @@ export const StorefrontPage: FC = () => {
       ];
     });
     trackAddToCart(
-      { id: product.productId, name, category: product.category, priceIdr: unitPriceIdr },
+      {
+        id: product.productId,
+        name,
+        category: product.category,
+        occasionTags: product.occasionTags,
+        productType: product.productType,
+        priceIdr: unitPriceIdr,
+      },
       requestedQuantity,
     );
     setLastOrderNumber(null);
