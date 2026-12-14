@@ -26,7 +26,7 @@ begin
     where occurred_at >= v_from and occurred_at < v_to
   ),
   ev_first as (
-    select e.visitor_id, date_trunc('minute', min(e.occurred_at)) as bucket
+    select e.visitor_id, date_trunc(''minute'', min(e.occurred_at)) as bucket
     from public.storefront_events e
     where e.visitor_id in (select r.visitor_id from ev_raw r)
     group by e.visitor_id
