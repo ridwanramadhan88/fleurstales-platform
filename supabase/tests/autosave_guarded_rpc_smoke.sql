@@ -73,7 +73,9 @@ begin
       'quote_delivery_fee',
       'quote_expedition_shipping',
       -- Read-only: this month's highlighted active product ids and a short note.
-      'get_flower_of_the_month'
+      'get_flower_of_the_month',
+      -- Append-only anonymous website analytics (validated, rate-capped; no reads).
+      'track_storefront_events'
     );
   if v_source is not null then
     raise exception 'SECURITY DEFINER functions are executable by anon outside the Storefront allowlist: %', v_source;
