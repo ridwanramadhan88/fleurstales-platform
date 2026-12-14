@@ -12,6 +12,8 @@
  * can call them freely.
  */
 
+import { trackStorefrontEvent } from './storefrontAnalytics'
+
 export const META_PIXEL_ID = '1162240836401826'
 export const META_PIXEL_CURRENCY = 'IDR'
 
@@ -138,7 +140,8 @@ const productTypeParams = (products: Array<Pick<MetaPixelProduct, 'productType'>
   return types.length === 0 ? {} : { product_types: '|' + types.join('|') + '|' }
 }
 
-export const trackViewContent = (product: MetaPixelProduct): void =>
+export const trackViewContent = (product: MetaPixelProduct): void => {
+  trackStorefrontEvent({ event: 'product_view', productCode: product.id })
   track('ViewContent', {
     content_ids: [product.id],
     content_name: product.name,
@@ -149,8 +152,10 @@ export const trackViewContent = (product: MetaPixelProduct): void =>
     ...occasionParams([product]),
     ...productTypeParams([product]),
   })
+}
 
-export const trackAddToCart = (product: MetaPixelProduct, quantity: number): void =>
+export const trackAddToCart = (product: MetaPixelProduct, quantity: number): void => {
+  trackStorefrontEvent({ event: 'add_to_cart', productCode: product.id, quantity, valueIdr: product.priceIdr * quantity })
   track('AddToCart', {
     content_ids: [product.id],
     content_name: product.name,
@@ -161,6 +166,7 @@ export const trackAddToCart = (product: MetaPixelProduct, quantity: number): voi
     ...occasionParams([product]),
     ...productTypeParams([product]),
   })
+}
 
 export interface MetaPixelLine {
   id: string
@@ -181,12 +187,20 @@ const lineParams = (lines: MetaPixelLine[]) => ({
   ...productTypeParams(lines),
 })
 
-export const trackInitiateCheckout = (lines: MetaPixelLine[]): void =>
+export const trackInitiateCheckout = (lines: MetaPixelLine[]): void => {
+  trackStorefrontEvent({
+    event: 'checkout_start',
+    quantity: lines.reduce((sum, line) => sum + line.quantity, 0),
+    valueIdr: lines.reduce((sum, line) => sum + line.unitPriceIdr * line.quantity, 0),
+  })
   track('InitiateCheckout', {
     ...lineParams(lines),
     value: lines.reduce((sum, line) => sum + line.unitPriceIdr * line.quantity, 0),
   })
+}
 
 /** Fired once per placed order; the order number deduplicates the event. */
-export const trackPurchase = (orderNumber: string, lines: MetaPixelLine[], totalIdr: number): void =>
+export const trackPurchase = (orderNumber: string, lines: MetaPixelLine[], totalIdr: number): void => {
+  trackStorefrontEvent({ event: 'purchase', quantity: lines.reduce((sum, line) => sum + line.quantity, 0), valueIdr: totalIdr })
   track('Purchase', { ...lineParams(lines), value: totalIdr }, 'order-' + orderNumber)
+}

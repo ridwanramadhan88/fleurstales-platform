@@ -6,7 +6,8 @@ import { UiLanguageBridge } from './i18n/UiLanguageBridge'
 import { initializeStorefrontCatalogBridge } from './data/shared/catalogBridge'
 import { initializeStorefrontStoreBridge } from './data/shared/storeBridge'
 import { isSupabaseConfigured } from './data/shared/supabaseConfig'
-import { initMetaPixel } from './lib/metaPixel'
+import { initMetaPixel, isMetaPixelHost } from './lib/metaPixel'
+import { initStorefrontAnalytics } from './lib/storefrontAnalytics'
 
 const documentRoot = window.document.documentElement
 documentRoot.classList.remove('dark')
@@ -39,6 +40,7 @@ const renderStartupFailure = (error: unknown) => {
 
 const start = async () => {
   try { initMetaPixel() } catch (error) { console.warn('Meta Pixel unavailable', error) }
+  try { initStorefrontAnalytics(isMetaPixelHost(window.location.hostname)) } catch { /* analytics never blocks the shop */ }
   // The aggregate browser database exists only for offline/demo mode. Once
   // Supabase is configured, global business data (Orders, CRM, vouchers, HR,
   // Finance, etc.) must come from the backend and must never be hydrated from
