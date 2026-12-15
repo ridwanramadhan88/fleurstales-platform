@@ -7,7 +7,7 @@ import { composeExpeditionAddress } from './wilayahDomain'
  */
 
 import type { CatalogProduct } from '../store/catalogStoreTypes'
-import type { ExpeditionCourier, ExpeditionDetailsInput } from '../data/shared/contracts'
+import type { ExpeditionCourier, ExpeditionDetailsInput, ShippingZone } from '../data/shared/contracts'
 
 /** Branch that sends every expedition parcel (Owner decision, 10 Des 2026). */
 export const EXPEDITION_BRANCH_ID = 'Kedamaian'
@@ -88,3 +88,33 @@ export const toExpeditionInput = (input: {
   postalCode: input.draft.postalCode.trim(),
   address: composeExpeditionAddress(input.address, input.draft.village),
 })
+
+/** Same rounding as the server: whole kg, a remainder of ≤ 300 g rounds down, minimum 1 kg. */
+export const chargeableShippingKg = (grams: number | undefined): number => {
+  const g = Math.max(0, Math.round(grams ?? 0))
+  return Math.max(1, Math.floor(g / 1000) + (g % 1000 > 300 ? 1 : 0))
+}
+
+export interface ZoneShippingEstimate {
+  zoneId: string
+  feeIdr: number
+  etdLabel: string
+}
+
+/**
+ * Cheapest courier fee for one unit of a product to a zone, for the product
+ * page ("Ongkir ke Jakarta mulai …"). Display only; checkout asks the server.
+ */
+export const estimateZoneShipping = (
+  zone: Pick<ShippingZone, 'id' | 'jneRegIdr' | 'jntEzIdr' | 'etdLabel'> | undefined,
+  weightG: number | undefined,
+): ZoneShippingEstimate | null => {
+  if (!zone) return null
+  const rates = [zone.jneRegIdr, zone.jntEzIdr].filter((rate): rate is number => typeof rate === 'number' && rate > 0)
+  if (rates.length === 0) return null
+  return {
+    zoneId: zone.id,
+    feeIdr: chargeableShippingKg(weightG ?? 1000) * Math.min(...rates),
+    etdLabel: zone.etdLabel,
+  }
+}

@@ -6010,6 +6010,14 @@ html.dark .storefront-font .text-black {
   display: none;
 }
 
+/* Phones (15 Des 2026): products sat below the fold behind a full-width 4:5
+   shot. Shots are ~3/4 wide, so the next photo peeks in (swipe hint) and the
+   product grid moves up by about a quarter of the shot height. */
+@media (max-width: 639px) {
+  .seasonal-lookbook__rail { gap: 3px; }
+  .seasonal-lookbook__shot { flex-basis: 74%; }
+}
+
 @media (min-width: 640px) {
   .seasonal-lookbook__shot { flex-basis: 50%; }
 }

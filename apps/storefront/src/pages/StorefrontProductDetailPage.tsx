@@ -23,6 +23,7 @@ import { useScrollThresholdCartBar } from "../hooks/useScrollThresholdCartBar";
 import { useCatalogStore } from "../store/catalogStore";
 import { getStorefrontVariantSizeGuide } from "../domain/storefrontCatalogProjectionDomain";
 import { useNationalShippingWhatsapp } from "../components/storefront/storefrontWhatsapp";
+import { StorefrontProductShipping } from "../components/storefront/StorefrontProductShipping";
 import { formatIdr } from "../lib/currency";
 import { trackViewContent } from "../lib/metaPixel";
 
@@ -518,21 +519,13 @@ export const StorefrontProductDetailPage: FC<Props> = ({
                 </button>
 
                 {/* The stock count stays internal (Owner, 12 Des): buyers only see "Sold out". */}
-                {product.shipsNationwide && (
-                  <div className="space-y-1 sf-type-1 text-black/60">
-                    <p>Ships across Indonesia via JNE or J&amp;T.</p>
-                  </div>
-                )}
-                {(product.shipsNationwide || soldOut) && whatsappHref && (
-                  <a
-                    href={whatsappHref}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex sf-type-2 font-medium text-[#00813f] underline"
-                  >
-                    {soldOut ? "Ask about stock on WhatsApp" : "Ask about this product on WhatsApp"}
-                  </a>
-                )}
+                <StorefrontProductShipping
+                  shipsNationwide={Boolean(product.shipsNationwide)}
+                  soldOut={soldOut}
+                  weightG={product.shippingWeightG}
+                  whatsappHref={whatsappHref}
+                  formatter={formatter}
+                />
               </section>
 
               <details
