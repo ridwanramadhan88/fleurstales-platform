@@ -25,7 +25,7 @@ import { getStorefrontVariantSizeGuide } from "../domain/storefrontCatalogProjec
 import { useNationalShippingWhatsapp } from "../components/storefront/storefrontWhatsapp";
 import { StorefrontProductShipping } from "../components/storefront/StorefrontProductShipping";
 import { formatIdr } from "../lib/currency";
-import { trackViewContent } from "../lib/metaPixel";
+import { trackViewContent, trackWhatsappContact } from "../lib/metaPixel";
 
 interface Props {
   product: CatalogProduct;
@@ -525,6 +525,14 @@ export const StorefrontProductDetailPage: FC<Props> = ({
                   weightG={product.shippingWeightG}
                   whatsappHref={whatsappHref}
                   formatter={formatter}
+                  onWhatsappClick={() => trackWhatsappContact({
+                    id: product.productId,
+                    name: product.name,
+                    category: product.category,
+                    occasionTags: product.occasionTags,
+                    productType: product.productType,
+                    priceIdr: getDisplayPriceIdr(product),
+                  })}
                 />
               </section>
 

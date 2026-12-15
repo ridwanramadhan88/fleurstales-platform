@@ -6,18 +6,22 @@ describe('storefront analytics domain', () => {
     const parsed = parseStorefrontAnalytics({
       from: '2026-12-08',
       to: '2026-12-14',
-      totals: { visitors: 120, addToCart: '4', revenueIdr: 945000 },
-      funnel: { visitors: 120, viewedProduct: 30, addedToCart: 4 },
+      totals: { visitors: 120, addToCart: '4', whatsappClicks: 3, revenueIdr: 945000 },
+      funnel: { visitors: 120, viewedProduct: 30, addedToCart: 4, clickedWhatsapp: 2 },
       daily: [{ day: '2026-12-14', visitors: 20, productViews: 5, addToCart: 1, orders: 0 }],
-      topProducts: [{ productCode: 'XMS-000002', name: 'Wine Box', views: 12, viewers: 9, added: 2 }, { productCode: 'XMS-000099', views: 1 }],
-      sources: [{ source: 'instagram', visitors: 100, addedToCart: 3, purchased: 1 }],
+      topProducts: [{ productCode: 'XMS-000002', name: 'Wine Box', views: 12, viewers: 9, added: 2, whatsapp: 1 }, { productCode: 'XMS-000099', views: 1 }],
+      sources: [{ source: 'instagram', visitors: 100, addedToCart: 3, purchased: 1, whatsapp: 2 }],
       campaigns: [{ campaign: 'xmas26_jabodetabek', visitors: 70 }],
       devices: { mobile: 110, desktop: 10 },
     })
     expect(parsed.totals.addToCart).toBe(4)
     expect(parsed.totals.checkoutStarts).toBe(0)
     expect(parsed.topProducts[1].name).toBe('XMS-000099')
-    expect(parsed.sources[0]).toEqual({ label: 'instagram', visitors: 100, addedToCart: 3, purchased: 1 })
+    expect(parsed.sources[0]).toEqual({ label: 'instagram', visitors: 100, addedToCart: 3, purchased: 1, whatsapp: 2 })
+    expect(parsed.totals.whatsappClicks).toBe(3)
+    expect(parsed.funnel.clickedWhatsapp).toBe(2)
+    expect(parsed.topProducts[0].whatsapp).toBe(1)
+    expect(parsed.topProducts[1].whatsapp).toBe(0)
     expect(parsed.campaigns[0].addedToCart).toBe(0)
     expect(parsed.devices).toEqual({ mobile: 110, tablet: 0, desktop: 10, unknown: 0 })
   })

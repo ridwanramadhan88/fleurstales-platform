@@ -48,6 +48,7 @@ select 'tracked', to_jsonb(public.track_storefront_events(jsonb_build_array(
   jsonb_build_object('visitorId', 'b1000000-0000-4000-8000-000000000001', 'sessionId', 'c1000000-0000-4000-8000-000000000001', 'event', 'page_view', 'path', '/shop', 'utmSource', 'Instagram', 'utmCampaign', 'xmas26_jabodetabek', 'device', 'mobile'),
   jsonb_build_object('visitorId', 'b1000000-0000-4000-8000-000000000001', 'sessionId', 'c1000000-0000-4000-8000-000000000001', 'event', 'product_view', 'productCode', 'SMK-ANALYTICS-1', 'device', 'mobile'),
   jsonb_build_object('visitorId', 'b1000000-0000-4000-8000-000000000001', 'sessionId', 'c1000000-0000-4000-8000-000000000001', 'event', 'add_to_cart', 'productCode', 'SMK-ANALYTICS-1', 'quantity', 2, 'valueIdr', 500000, 'device', 'mobile'),
+  jsonb_build_object('visitorId', 'b1000000-0000-4000-8000-000000000001', 'sessionId', 'c1000000-0000-4000-8000-000000000001', 'event', 'whatsapp_click', 'productCode', 'SMK-ANALYTICS-1', 'device', 'mobile'),
   jsonb_build_object('visitorId', 'b1000000-0000-4000-8000-000000000002', 'sessionId', 'c1000000-0000-4000-8000-000000000002', 'event', 'page_view', 'path', '/', 'referrerHost', 'l.instagram.com', 'device', 'desktop'),
   jsonb_build_object('visitorId', 'not-a-uuid', 'sessionId', 'c1000000-0000-4000-8000-000000000002', 'event', 'page_view'),
   jsonb_build_object('visitorId', 'b1000000-0000-4000-8000-000000000002', 'sessionId', 'c1000000-0000-4000-8000-000000000002', 'event', 'delete_everything'),
@@ -96,7 +97,7 @@ declare
   v_product jsonb;
   v_source jsonb;
 begin
-  if v_tracked <> 5 then raise exception 'Expected 5 valid events recorded, got %', v_tracked; end if;
+  if v_tracked <> 6 then raise exception 'Expected 6 valid events recorded, got %', v_tracked; end if;
   if (select (value)::text::integer from analytics_result where step = 'not_array') <> 0 then
     raise exception 'A non-array payload must record nothing';
   end if;
@@ -110,14 +111,16 @@ begin
   if (v_summary->'totals'->>'visitors')::integer < 2 then raise exception 'Visitors total wrong: %', v_summary->'totals'; end if;
   if (v_summary->'totals'->>'addToCart')::integer < 1 then raise exception 'Add to cart total wrong: %', v_summary->'totals'; end if;
   if (v_summary->'funnel'->>'addedToCart')::integer < 1 then raise exception 'Funnel wrong: %', v_summary->'funnel'; end if;
+  if (v_summary->'totals'->>'whatsappClicks')::integer < 1 then raise exception 'WhatsApp clicks total wrong: %', v_summary->'totals'; end if;
+  if (v_summary->'funnel'->>'clickedWhatsapp')::integer < 1 then raise exception 'WhatsApp funnel wrong: %', v_summary->'funnel'; end if;
 
   select value into v_product from jsonb_array_elements(v_summary->'topProducts') where value->>'productCode' = 'SMK-ANALYTICS-1';
-  if v_product is null or (v_product->>'views')::integer <> 1 or (v_product->>'added')::integer <> 2 then
+  if v_product is null or (v_product->>'views')::integer <> 1 or (v_product->>'added')::integer <> 2 or (v_product->>'whatsapp')::integer <> 1 then
     raise exception 'Top product row wrong: %', v_summary->'topProducts';
   end if;
 
   select value into v_source from jsonb_array_elements(v_summary->'campaigns') where value->>'campaign' = 'xmas26_jabodetabek';
-  if v_source is null or (v_source->>'addedToCart')::integer < 1 then
+  if v_source is null or (v_source->>'addedToCart')::integer < 1 or (v_source->>'whatsapp')::integer < 1 then
     raise exception 'Campaign row wrong: %', v_summary->'campaigns';
   end if;
   if jsonb_array_length(v_summary->'daily') <> 1 then raise exception 'Daily series wrong: %', v_summary->'daily'; end if;
