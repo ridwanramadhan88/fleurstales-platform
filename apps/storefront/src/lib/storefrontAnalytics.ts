@@ -19,7 +19,7 @@
 
 import { resolveSupabaseConfig } from '../data/shared/supabaseConfig'
 
-export type StorefrontEventName = 'page_view' | 'product_view' | 'add_to_cart' | 'checkout_start' | 'purchase'
+export type StorefrontEventName = 'page_view' | 'product_view' | 'add_to_cart' | 'checkout_start' | 'purchase' | 'whatsapp_click'
 
 export interface StorefrontEventInput {
   event: StorefrontEventName

@@ -187,6 +187,23 @@ const lineParams = (lines: MetaPixelLine[]) => ({
   ...productTypeParams(lines),
 })
 
+/**
+ * Tap on the product page's WhatsApp button: Meta's standard "Contact" event
+ * (usable for retargeting) and a whatsapp_click in the Owner's analytics.
+ */
+export const trackWhatsappContact = (product: MetaPixelProduct): void => {
+  trackStorefrontEvent({ event: 'whatsapp_click', productCode: product.id })
+  track('Contact', {
+    content_ids: [product.id],
+    content_name: product.name,
+    content_type: 'product',
+    value: product.priceIdr,
+    currency: META_PIXEL_CURRENCY,
+    ...occasionParams([product]),
+    ...productTypeParams([product]),
+  })
+}
+
 export const trackInitiateCheckout = (lines: MetaPixelLine[]): void => {
   trackStorefrontEvent({
     event: 'checkout_start',

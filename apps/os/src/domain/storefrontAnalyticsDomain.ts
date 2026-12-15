@@ -12,6 +12,7 @@ export interface StorefrontAnalyticsTotals {
   productViews: number
   addToCart: number
   checkoutStarts: number
+  whatsappClicks: number
   orders: number
   paidOrders: number
   revenueIdr: number
@@ -24,6 +25,7 @@ export interface StorefrontAnalyticsFunnel {
   addedToCart: number
   startedCheckout: number
   purchased: number
+  clickedWhatsapp: number
 }
 
 export interface StorefrontAnalyticsDay {
@@ -40,6 +42,7 @@ export interface StorefrontAnalyticsProduct {
   views: number
   viewers: number
   added: number
+  whatsapp: number
 }
 
 export interface StorefrontAnalyticsSource {
@@ -47,6 +50,7 @@ export interface StorefrontAnalyticsSource {
   visitors: number
   addedToCart: number
   purchased: number
+  whatsapp: number
 }
 
 export interface StorefrontAnalytics {
@@ -82,6 +86,7 @@ export const parseStorefrontAnalytics = (raw: unknown): StorefrontAnalytics => {
     visitors: num(row.visitors),
     addedToCart: num(row.addedToCart),
     purchased: num(row.purchased),
+    whatsapp: num(row.whatsapp),
   })
   return {
     from: str(root.from),
@@ -93,6 +98,7 @@ export const parseStorefrontAnalytics = (raw: unknown): StorefrontAnalytics => {
       productViews: num(totals.productViews),
       addToCart: num(totals.addToCart),
       checkoutStarts: num(totals.checkoutStarts),
+      whatsappClicks: num(totals.whatsappClicks),
       orders: num(totals.orders),
       paidOrders: num(totals.paidOrders),
       revenueIdr: num(totals.revenueIdr),
@@ -104,6 +110,7 @@ export const parseStorefrontAnalytics = (raw: unknown): StorefrontAnalytics => {
       addedToCart: num(funnel.addedToCart),
       startedCheckout: num(funnel.startedCheckout),
       purchased: num(funnel.purchased),
+      clickedWhatsapp: num(funnel.clickedWhatsapp),
     },
     daily: arr(root.daily).map((row) => ({
       day: str(row.day),
@@ -118,6 +125,7 @@ export const parseStorefrontAnalytics = (raw: unknown): StorefrontAnalytics => {
       views: num(row.views),
       viewers: num(row.viewers),
       added: num(row.added),
+      whatsapp: num(row.whatsapp),
     })),
     sources: arr(root.sources).map((row) => source(row, 'source')),
     campaigns: arr(root.campaigns).map((row) => source(row, 'campaign')),

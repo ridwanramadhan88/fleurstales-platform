@@ -72,6 +72,7 @@ export const StorefrontAnalyticsCard: FC = () => {
     { label: tr('Added to cart', 'Menambah ke keranjang'), value: funnel.addedToCart },
     { label: tr('Started checkout', 'Mulai checkout'), value: funnel.startedCheckout },
     { label: tr('Placed an order', 'Membuat pesanan'), value: funnel.purchased },
+    { label: tr('Tapped WhatsApp on a product', 'Klik WhatsApp di produk'), value: funnel.clickedWhatsapp, whatsapp: true },
   ] : []
 
   const sourceRows = (rows: StorefrontAnalyticsSource[], labelOf: (label: string) => string) => (
@@ -80,7 +81,7 @@ export const StorefrontAnalyticsCard: FC = () => {
         <li key={row.label} className="flex items-center justify-between gap-3 py-2 text-sm">
           <span className="min-w-0 truncate text-foreground">{labelOf(row.label)}</span>
           <span className="shrink-0 tabular-nums text-muted-foreground">
-            {`${row.visitors} ${tr('visitors', 'pengunjung')} · ${row.addedToCart} ${tr('cart', 'keranjang')} · ${row.purchased} ${tr('bought', 'beli')}`}
+            {`${row.visitors} ${tr('visitors', 'pengunjung')} · ${row.addedToCart} ${tr('cart', 'keranjang')} · ${row.whatsapp} WA · ${row.purchased} ${tr('bought', 'beli')}`}
           </span>
         </li>
       ))}
@@ -125,14 +126,15 @@ export const StorefrontAnalyticsCard: FC = () => {
 
       {totals && funnel && (
         <>
-          <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
             {[
               { label: tr('Visitors', 'Pengunjung'), value: idr.format(totals.visitors) },
               { label: tr('Product views', 'Produk dilihat'), value: idr.format(totals.productViews) },
               { label: tr('Added to cart', 'Masuk keranjang'), value: idr.format(totals.addToCart) },
-              { label: tr('Website orders', 'Pesanan website'), value: idr.format(totals.orders), hint: `Rp ${idr.format(totals.revenueIdr)}` },
+              { label: tr('WhatsApp taps', 'Klik WhatsApp'), value: idr.format(totals.whatsappClicks) },
+              { label: tr('Website orders', 'Pesanan website'), value: idr.format(totals.orders), hint: `Rp ${idr.format(totals.revenueIdr)}`, wide: true },
             ].map((tile) => (
-              <div key={tile.label} className="rounded-xl bg-muted/50 p-3">
+              <div key={tile.label} className={`rounded-xl bg-muted/50 p-3 ${tile.wide ? 'col-span-2 sm:col-span-1' : ''}`}>
                 <dt className="text-xs text-muted-foreground">{tile.label}</dt>
                 <dd className="mt-1 text-xl font-semibold tabular-nums text-foreground">{tile.value}</dd>
                 {tile.hint && <dd className="text-xs tabular-nums text-muted-foreground">{tile.hint}</dd>}
@@ -157,7 +159,7 @@ export const StorefrontAnalyticsCard: FC = () => {
                         <span className="tabular-nums text-muted-foreground">{`${idr.format(step.value)} · ${pct}%`}</span>
                       </div>
                       <div className="mt-1 h-2 rounded-full bg-muted">
-                        <div className="h-2 rounded-full bg-primary/70" style={{ width: `${Math.max(step.value > 0 ? 2 : 0, pct)}%` }} />
+                        <div className={`h-2 rounded-full ${step.whatsapp ? 'bg-emerald-600/70' : 'bg-primary/70'}`} style={{ width: `${Math.max(step.value > 0 ? 2 : 0, pct)}%` }} />
                       </div>
                     </li>
                   )
@@ -193,7 +195,7 @@ export const StorefrontAnalyticsCard: FC = () => {
                       <li key={product.productCode} className="flex items-center justify-between gap-3 py-2 text-sm">
                         <span className="min-w-0 truncate text-foreground">{product.name}</span>
                         <span className="shrink-0 tabular-nums text-muted-foreground">
-                          {`${product.views} ${tr('views', 'dilihat')} · ${product.added} ${tr('to cart', 'ke keranjang')}`}
+                          {`${product.views} ${tr('views', 'dilihat')} · ${product.added} ${tr('to cart', 'ke keranjang')}${product.whatsapp > 0 ? ` · ${product.whatsapp} WA` : ''}`}
                         </span>
                       </li>
                     ))}

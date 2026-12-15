@@ -52,6 +52,7 @@ interface Props {
   weightG?: number
   whatsappHref: string | null
   formatter: Intl.NumberFormat
+  onWhatsappClick?: () => void
 }
 
 export const StorefrontProductShipping: FC<Props> = ({
@@ -60,6 +61,7 @@ export const StorefrontProductShipping: FC<Props> = ({
   weightG,
   whatsappHref,
   formatter,
+  onWhatsappClick,
 }) => {
   const isIndonesian = useUiLanguage((state) => state.language) === 'id'
   const zones = useShippingZones(shipsNationwide)
@@ -107,6 +109,7 @@ export const StorefrontProductShipping: FC<Props> = ({
           href={whatsappHref}
           target="_blank"
           rel="noreferrer"
+          onClick={onWhatsappClick}
           className="tap-scale inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full border-2 border-[#00813f] px-5 sf-type-2 font-medium text-[#00813f] transition hover:bg-[#00813f] hover:text-[#fdf6ef]"
         >
           <MessageCircle className="size-5" strokeWidth={2} aria-hidden="true" />
