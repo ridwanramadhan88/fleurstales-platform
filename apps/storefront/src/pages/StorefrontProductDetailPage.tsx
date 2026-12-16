@@ -23,6 +23,7 @@ import { useScrollThresholdCartBar } from "../hooks/useScrollThresholdCartBar";
 import { useCatalogStore } from "../store/catalogStore";
 import { getStorefrontVariantSizeGuide } from "../domain/storefrontCatalogProjectionDomain";
 import { useNationalShippingWhatsapp } from "../components/storefront/storefrontWhatsapp";
+import { isWhatsappOnlyProduct } from "../domain/fixedScheduleCampaignDomain";
 import { StorefrontProductShipping } from "../components/storefront/StorefrontProductShipping";
 import { formatIdr } from "../lib/currency";
 import { trackViewContent, trackWhatsappContact } from "../lib/metaPixel";
@@ -131,9 +132,13 @@ export const StorefrontProductDetailPage: FC<Props> = ({
   const stockQty = typeof product.stockQty === "number" ? product.stockQty : null;
   const soldOut = stockQty !== null && stockQty <= 0;
   const maxQuantity = stockQty ?? Number.POSITIVE_INFINITY;
-  const canPurchase = product.isActive && Boolean(selectedVariant) && activeVariants.length > 0 && !soldOut;
+  const whatsappOnly = isWhatsappOnlyProduct(product);
+  const canPurchase = !whatsappOnly && product.isActive && Boolean(selectedVariant) && activeVariants.length > 0 && !soldOut;
   const whatsappHref = useNationalShippingWhatsapp(
     `Halo Fleurstales, saya mau tanya produk ${product.name}.`,
+  );
+  const orderWhatsappHref = useNationalShippingWhatsapp(
+    `Halo Fleurstales, saya mau pesan ${product.name} (${quantity} pcs).`,
   );
   const mobileCartBarVisible = useScrollThresholdCartBar({
     enabled: cartCount > 0,
@@ -508,6 +513,24 @@ export const StorefrontProductDetailPage: FC<Props> = ({
                   </div>
                 </div>
 
+                {whatsappOnly && orderWhatsappHref ? (
+                  <a
+                    href={orderWhatsappHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => trackWhatsappContact({
+                      id: product.productId,
+                      name: product.name,
+                      category: product.category,
+                      occasionTags: product.occasionTags,
+                      productType: product.productType,
+                      priceIdr: getDisplayPriceIdr(product),
+                    })}
+                    className="sf-primary-action inline-flex min-h-12 w-full items-center justify-center gap-3 text-[0.95rem] transition hover:-translate-y-0.5 hover:shadow-[0_14px_28px_rgba(0,0,0,0.14)]"
+                  >
+                    Order on WhatsApp
+                  </a>
+                ) : (
                 <button
                   type="button"
                   onClick={addSelectedToCart}
@@ -517,6 +540,10 @@ export const StorefrontProductDetailPage: FC<Props> = ({
                   <CartBagIcon tone="light" className="h-auto w-6" />
                   {canPurchase ? "Add to cart" : soldOut ? "Sold out" : requiresSizeSelection ? "Select a size" : "Unavailable"}
                 </button>
+                )}
+                {whatsappOnly && (
+                  <p className="sf-type-1 text-black/55">Fresh flowers are ordered on WhatsApp. Our admin will confirm the details with you.</p>
+                )}
 
                 {/* The stock count stays internal (Owner, 12 Des): buyers only see "Sold out". */}
                 <StorefrontProductShipping

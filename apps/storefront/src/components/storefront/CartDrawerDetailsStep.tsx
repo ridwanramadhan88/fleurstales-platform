@@ -111,6 +111,7 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
   expeditionQuoteLoading,
   deliveryDate,
   deliveryTime,
+  fixedSchedule,
   deliveryAddress,
   deliveryDetails,
   selectedBranch,
@@ -560,6 +561,12 @@ export const DetailsStep: FC<CartDrawerViewModel> = ({
             We hand the parcel to the courier on this date. Arrival follows the courier estimate.
           </p>
         </CheckoutSection>
+      ) : fixedSchedule ? (
+      <CheckoutSection title={fulfillment === 'delivery' ? 'Delivery schedule' : 'Pickup schedule'}>
+        <p className="rounded-[var(--sf-radius-field)] bg-[#f0e6dd] px-3.5 py-3 sf-type-2">
+          {fixedSchedule.customerNote}
+        </p>
+      </CheckoutSection>
       ) : (
       <CheckoutSection title={fulfillment === 'delivery' ? 'Delivery schedule' : 'Pickup schedule'}>
         <div className="grid grid-cols-2 gap-3">

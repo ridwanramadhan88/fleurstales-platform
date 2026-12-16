@@ -44,6 +44,7 @@ import {
   cartHasReadyStock,
   checkoutBranchesForCart,
 } from '../../domain/expeditionDomain'
+import { cartFixedSchedule, withFixedScheduleNote, type FixedScheduleCampaign } from '../../domain/fixedScheduleCampaignDomain'
 
 type CheckoutStep = 'cart' | 'details' | 'review' | 'summary'
 type PaymentMethod = 'cash' | 'transfer'
@@ -80,6 +81,8 @@ export interface CartDrawerViewModel extends CartDrawerProps {
   expeditionQuoteLoading: boolean
   deliveryDate: string
   deliveryTime: string
+  /** Set when the cart holds a fixed-day campaign product (Mother's Day): no date/time picker. */
+  fixedSchedule: FixedScheduleCampaign | null
   deliveryAddress: string
   deliveryDetails: DeliveryDetailsDraft
   orderNote: string
@@ -186,10 +189,12 @@ export const useCartDrawerController = (
   const catalogProducts = useCatalogStore((state) => state.products)
   // Christmas / ready-stock products are kept at Kedamaian only.
   const cartReadyStock = useMemo(() => cartHasReadyStock(lines, catalogProducts), [catalogProducts, lines])
-  const activeBranches = useMemo(
-    () => checkoutBranchesForCart(branches.filter((item) => item.isActive), cartReadyStock),
-    [branches, cartReadyStock],
-  )
+  const fixedSchedule = useMemo(() => cartFixedSchedule(lines, catalogProducts), [catalogProducts, lines])
+  const activeBranches = useMemo(() => {
+    const open = branches.filter((item) => item.isActive)
+    if (fixedSchedule) return open.filter((item) => item.id === fixedSchedule.branchId)
+    return checkoutBranchesForCart(open, cartReadyStock)
+  }, [branches, cartReadyStock, fixedSchedule])
   const sizeGuideTemplates = useCatalogStore((state) => state.sizeGuideTemplates)
   const sizeGuideTargets = useCatalogStore((state) => state.sizeGuideTargets)
   const customers = useCustomerStore((state) => state.customers)
@@ -412,6 +417,19 @@ export const useCartDrawerController = (
     if (deliveryTime && !availableTimeSlots.includes(deliveryTime)) setDeliveryTime('')
   }, [availableTimeSlots, deliveryTime])
 
+  // Fixed-day campaign: branch and date are set for the customer, and the first
+  // open slot of that day stands in for the time (the admin arranges the hour).
+  useEffect(() => {
+    if (!fixedSchedule) return
+    if (branch !== fixedSchedule.branchId && activeBranches.some((item) => item.id === fixedSchedule.branchId)) setBranch(fixedSchedule.branchId)
+    if (deliveryDate !== fixedSchedule.date) setDeliveryDate(fixedSchedule.date)
+  }, [activeBranches, branch, deliveryDate, fixedSchedule])
+  useEffect(() => {
+    if (!fixedSchedule || deliveryDate !== fixedSchedule.date) return
+    const first = availableTimeSlots[0] ?? ''
+    if (deliveryTime !== first) setDeliveryTime(first)
+  }, [availableTimeSlots, deliveryDate, deliveryTime, fixedSchedule])
+
   // A server quote is valid only for the exact customer/cart/branch/schedule/payment
   // inputs that produced it. Any change clears the quote and applied promo so stale
   // totals can never be shown or submitted.
@@ -430,6 +448,7 @@ export const useCartDrawerController = (
     fulfillment,
     deliveryDate,
     deliveryTime,
+    fixedSchedule,
     deliveryAddress,
     paymentMethod,
     lines,
@@ -536,7 +555,7 @@ export const useCartDrawerController = (
       return { productId: line.productId, variantId, quantity: line.quantity }
     }),
     deliveryAddress: fulfillment === 'delivery' ? deliveryAddress.trim() || undefined : undefined,
-    orderNote: orderNote.trim() || undefined, greetingMessage: greetingMessage.trim() || undefined,
+    orderNote: withFixedScheduleNote(fixedSchedule, orderNote), greetingMessage: greetingMessage.trim() || undefined,
     greetingCardName: greetingCardName.trim() || undefined, paymentMethod, paymentChannel: effectivePaymentChannel, promoCode,
   })
 
@@ -665,7 +684,7 @@ export const useCartDrawerController = (
       }),
       deliveryAddress: fulfillment === 'delivery' ? deliveryAddress.trim() || undefined : undefined,
       deliveryDetails: fulfillment === 'delivery' ? buildDeliveryDetails() : undefined,
-      orderNote: orderNote.trim() || undefined,
+      orderNote: withFixedScheduleNote(fixedSchedule, orderNote),
       greetingMessage: greetingMessage.trim() || undefined,
       greetingCardName: greetingCardName.trim() || undefined,
       paymentMethod,
@@ -763,7 +782,7 @@ export const useCartDrawerController = (
       fulfillmentType: fulfillment,
       depositAmount: 0,
       paymentStatus: 'unpaid',
-      orderNote: orderNote.trim() || undefined,
+      orderNote: withFixedScheduleNote(fixedSchedule, orderNote),
       totalIdr: resolved.totalIdr,
       itemsSubtotalIdr: resolved.itemsSubtotalIdr,
       discountIdr: resolved.discountIdr,
@@ -776,7 +795,7 @@ export const useCartDrawerController = (
       productName: lines.length === 1 ? undefined : productSummary,
       scheduleDate: deliveryDate || undefined,
       scheduleTime: deliveryTime || undefined,
-      scheduleLabel: deliveryTime ? `${deliveryDate} · ${deliveryTime}` : undefined,
+      scheduleLabel: fixedSchedule ? `${deliveryDate} · jam diatur admin` : deliveryTime ? `${deliveryDate} · ${deliveryTime}` : undefined,
       greetingMessage: greetingMessage.trim() || undefined,
       greetingCardName: greetingCardName.trim() || undefined,
       deliveryAddress:
@@ -840,6 +859,7 @@ export const useCartDrawerController = (
     expeditionQuoteLoading,
     deliveryDate,
     deliveryTime,
+    fixedSchedule,
     deliveryAddress,
     deliveryDetails,
     orderNote,
