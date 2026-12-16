@@ -12,6 +12,7 @@ import congratulationsCard from '../assets/storefront-occasions/congratulations.
 import condolenceCard from '../assets/storefront-occasions/condolence.svg'
 import anniversaryCard from '../assets/storefront-occasions/anniversary.svg'
 import christmasCard from '../assets/storefront-occasions/christmas.svg'
+import mothersDayCard from '../assets/storefront-occasions/mothers-day.svg'
 import bouquetArrangementCard from '../assets/storefront-arrangements/bouquet.svg'
 import boxBasketVaseArrangementCard from '../assets/storefront-arrangements/box-basket-vase.svg'
 import standingFlowerArrangementCard from '../assets/storefront-arrangements/standing-flower.svg'
@@ -60,8 +61,13 @@ const tabs: Array<{ id: CategoryTab; label: string; mobileLabel?: string }> = [
   { id: 'collection', label: 'Collection Series' },
 ]
 
+// Owner, 16 Des: only Occasion while the seasonal catalogs are on. Add the ids
+// back here to show Arrangement Type and Collection Series again.
+const visibleTabs = tabs.filter((tab) => tab.id === 'occasion')
+
 const occasionCards: ArtworkCardDefinition[] = [
   // Seasonal: listed first while the Christmas moment is active or has products.
+  { name: "Mother's Day", subtitle: 'Bouquet, Vase, & more', image: mothersDayCard, textColor: '#fbf9ef' },
   { name: 'Christmas', subtitle: 'Hampers, Rangkaian, & more', image: christmasCard, textColor: '#fbf9ef' },
   { name: 'General Gifting', subtitle: 'Bouquet, Vase, & more', image: generalGiftingCard, textColor: '#fbf9ef' },
   { name: 'Birthday', subtitle: 'Cake, Bouquet, & more', image: birthdayCard, textColor: '#fbf9ef' },
@@ -329,14 +335,15 @@ export const StorefrontCategoriesPage: FC<Props> = ({
                 <h1 className="mt-2 sf-page-title font-display leading-[0.94]">Categories</h1>
               </div>
               <p className="max-w-md sf-body leading-6 text-black/54">
-                Browse the catalog by occasion, arrangement type, or collection series.
+                {visibleTabs.length > 1 ? 'Browse the catalog by occasion, arrangement type, or collection series.' : 'Browse the catalog by occasion.'}
               </p>
             </div>
           </header>
 
+          {visibleTabs.length > 1 && (
           <div className="category-tabs-shell -mx-[18px] border-b border-black/10 bg-[var(--sf-cream)] px-[18px] py-4 sm:-mx-7 sm:px-7 sm:py-5 lg:mx-0 lg:px-0 lg:pt-5" role="tablist" aria-label="Category groups">
             <div className="grid grid-cols-3 gap-2">
-              {tabs.map((tab) => {
+              {visibleTabs.map((tab) => {
                 const selected = activeTab === tab.id
                 return (
                   <button
@@ -358,6 +365,7 @@ export const StorefrontCategoriesPage: FC<Props> = ({
               })}
             </div>
           </div>
+          )}
 
           <div className="mt-9 sm:mt-11">
             <div className="flex items-end justify-between gap-4">

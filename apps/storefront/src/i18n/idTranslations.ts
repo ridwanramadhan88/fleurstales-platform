@@ -722,6 +722,8 @@ export const ID_EXACT_TRANSLATIONS: Record<string, string> = {
   'Village': 'Kelurahan / desa',
   'Delivered by our own car courier.': 'Diantar dengan mobil kurir Fleurstales.',
   'Order on WhatsApp': 'Pesan via WhatsApp',
+  'Browse the catalog by occasion.': 'Jelajahi katalog berdasarkan momen.',
+  "Mother's Day": 'Hari Ibu',
   'Fresh flowers are ordered on WhatsApp. Our admin will confirm the details with you.': 'Bunga segar dipesan lewat WhatsApp. Admin kami akan mengonfirmasi detailnya.',
   'All Mother’s Day orders go out on Tuesday, 22 December 2026. We will message you on WhatsApp to arrange the time.': 'Semua pesanan Hari Ibu dikirim Selasa, 22 Desember 2026. Admin kami akan menghubungi lewat WhatsApp untuk mengatur jamnya.',
   ' · time arranged on WhatsApp': ' · jam diatur lewat WhatsApp',
