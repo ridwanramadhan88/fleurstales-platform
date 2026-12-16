@@ -38,6 +38,7 @@ export const ReviewStep: FC<CartDrawerViewModel> = ({
   expeditionQuote,
   deliveryDate,
   deliveryTime,
+  fixedSchedule,
   deliveryAddress,
   deliveryDetails,
   itemsTotalIdr,
@@ -90,7 +91,7 @@ export const ReviewStep: FC<CartDrawerViewModel> = ({
               <div>
                 <p className="sf-type-3 font-medium leading-[1.1]">{selectedBranch?.name || 'Branch not selected'}</p>
                 <p className="mt-1.5 sf-type-2 leading-6 text-black/56">
-                  {expedition ? <span>Ship date</span> : null}{expedition ? ' ' : ''}{deliveryDate ? formatDisplayDate(deliveryDate) : 'Date not selected'}{!expedition && deliveryTime ? ` · ${deliveryTime}` : ''}
+                  {expedition ? <span>Ship date</span> : null}{expedition ? ' ' : ''}{deliveryDate ? formatDisplayDate(deliveryDate) : 'Date not selected'}{fixedSchedule ? ' · time arranged on WhatsApp' : !expedition && deliveryTime ? ` · ${deliveryTime}` : ''}
                 </p>
               </div>
             </div>

@@ -6,6 +6,7 @@
  */
 
 import type { FC } from "react";
+import { isWhatsappOnlyProduct } from "../domain/fixedScheduleCampaignDomain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCatalogStore } from "../store/catalogStore";
 import { useSettingsStore } from "../store/settingsStore";
@@ -561,6 +562,8 @@ export const StorefrontPage: FC = () => {
   ) => {
     const product = storefrontProducts.find((item) => item.id === productId);
     if (!product) return;
+    // Fresh Mother's Day flowers etc. are ordered on WhatsApp, never through the cart.
+    if (isWhatsappOnlyProduct(product)) return;
 
     const resolvedVariant = variant
       ? product.variants.find((item) => item.id === variant.id)

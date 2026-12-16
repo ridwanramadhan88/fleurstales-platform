@@ -11,6 +11,7 @@ export const SummaryStep: FC<CartDrawerViewModel> = ({
   fulfillment,
   deliveryDate,
   deliveryTime,
+  fixedSchedule,
   itemsTotalIdr,
   deliveryFeeIdr,
   discountIdr,
@@ -46,7 +47,7 @@ export const SummaryStep: FC<CartDrawerViewModel> = ({
             </div>
             <div>
               <p className="sf-label text-black/40">Time</p>
-              <p className="mt-1.5 sf-type-2 font-medium">{deliveryTime || 'To confirm'}</p>
+              <p className="mt-1.5 sf-type-2 font-medium">{fixedSchedule ? 'Arranged on WhatsApp' : deliveryTime || 'To confirm'}</p>
             </div>
           </div>
         </section>

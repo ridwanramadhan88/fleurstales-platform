@@ -38,6 +38,7 @@ const base = (): CartDrawerViewModel => ({
   expeditionQuoteLoading: false,
   deliveryDate: '',
   deliveryTime: '',
+  fixedSchedule: null,
   deliveryAddress: '',
   deliveryDetails: { sendToOther: false, recipientName: '', recipientPhone: '', pin: null, landmark: '' },
   orderNote: '',
