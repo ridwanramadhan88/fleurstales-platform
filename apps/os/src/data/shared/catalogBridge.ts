@@ -186,6 +186,9 @@ const buildRemoteSnapshot = (state: CatalogStoreState): { occasions: SharedOccas
     isActive: true,
   }))
 
+  const productChart = new Map(
+    state.sizeGuideTargets.flatMap((target) => target.scope === 'product' ? [[target.productId, target.templateId] as const] : []),
+  )
   const products: SharedProduct[] = state.products.map((product, productIndex) => {
     const primary = occasionByName.get(product.category)
     const occasionIds = normalizeTags(product.category, product.occasionTags)
@@ -205,6 +208,9 @@ const buildRemoteSnapshot = (state: CatalogStoreState): { occasions: SharedOccas
       name: product.name,
       description: product.description,
       productType: product.productType,
+      // Lets the server check variant sizes against the chart picked in the editor
+      // before the size_guide_targets row exists (new product) or is updated.
+      ...(productChart.has(product.id) ? { sizeTemplateId: productChart.get(product.id) } : {}),
       collectionSeries: product.collectionSeries,
       pricingType: product.pricingType,
       orderType: product.orderType,
