@@ -120,6 +120,8 @@ export interface SharedProduct {
   name: string
   description?: string
   productType?: string
+  /** Size chart chosen in the product editor; validated by replace_catalog_snapshot. */
+  sizeTemplateId?: string
   collectionSeries?: string
   pricingType?: PricingType
   orderType?: CatalogOrderType

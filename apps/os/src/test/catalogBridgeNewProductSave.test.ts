@@ -6,6 +6,7 @@ const formSource = readFileSync('src/components/catalog/CatalogItemFormSheet.tsx
 const controllerSource = readFileSync('src/components/catalog/CatalogTabContentController.ts', 'utf8')
 const variantEditorSource = readFileSync('src/components/catalog/CatalogVariantEditorDialog.tsx', 'utf8')
 const migrationSource = readFileSync('../../supabase/migrations/20260919130000_catalog_product_editor_atomic_save.sql', 'utf8')
+const sizeTemplateMigration = readFileSync('../../supabase/migrations/20261218170000_catalog_snapshot_size_template.sql', 'utf8')
 
 describe('Catalog product editor persistence regressions', () => {
   it('uploads new image binaries before the single revision-guarded Catalog snapshot commit', () => {
@@ -53,5 +54,15 @@ describe('Catalog product editor persistence regressions', () => {
     expect(bridgeSource).toContain('...buildRemoteSnapshot(state)')
     expect(bridgeSource).toContain('productImages: state.products.map')
     expect(bridgeSource).toContain('hash: productImageHash(product)')
+  })
+
+  it('sends the chosen size chart with the snapshot so a new product with sizes can be saved', () => {
+    // The size_guide_targets row can only be written after the product exists,
+    // so the server must validate sizes against the chart carried in the snapshot.
+    expect(bridgeSource).toContain("target.scope === 'product' ? [[target.productId, target.templateId] as const] : []")
+    expect(bridgeSource).toContain('sizeTemplateId: productChart.get(product.id)')
+    expect(sizeTemplateMigration).toContain("where template.id = nullif(trim(v_product->>'sizeTemplateId'), '')")
+    expect(sizeTemplateMigration).toContain('-1 as priority')
+    expect(sizeTemplateMigration).toContain("raise exception 'CATALOG_SIZE_TEMPLATE_REQUIRED:%:%'")
   })
 })
