@@ -1,7 +1,7 @@
 /**
  * @file metaCatalogFeedDomain.ts
  * @description Product feed that Meta Commerce Manager re-reads on a schedule
- * (served by `api/meta-catalog.ts` at /meta-catalog.csv).
+ * (served by `middleware.ts` at /meta-catalog.csv).
  *
  * The feed lists exactly what the Storefront sells: same sellable-variant
  * rules, same Owner sales switches, same "from" price and same primary photo.

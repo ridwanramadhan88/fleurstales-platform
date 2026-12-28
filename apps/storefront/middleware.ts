@@ -4,10 +4,12 @@
  * secure order-tracking links. Real visitors fall through to the Vite SPA;
  * supported crawlers receive a tiny OG document generated from the same
  * anonymous tracking RPC used by the Storefront.
+ * Also serves the Meta product feed at /meta-catalog.csv.
  */
 
 import { next } from '@vercel/functions'
 
+const META_CATALOG_PATH = '/meta-catalog.csv'
 const CRAWLER_UA = /facebookexternalhit|WhatsApp|Twitterbot|Slackbot|LinkedInBot|TelegramBot/i
 
 // Until a branded fallback share image is supplied, omit og:image rather than
@@ -107,6 +109,12 @@ ${image ? `<meta property="og:image" content="${escapeHtml(image)}">` : ''}
 </html>`
 
 export default async function middleware(request: Request): Promise<Response> {
+  if (new URL(request.url).pathname === META_CATALOG_PATH) {
+    // Loaded on demand so a problem in the feed can never break tracking links.
+    const { metaCatalogFeedResponse } = await import('./src/data/metaCatalogFeedResponse')
+    return metaCatalogFeedResponse()
+  }
+
   const userAgent = request.headers.get('user-agent') ?? ''
   if (!CRAWLER_UA.test(userAgent)) return next()
 
@@ -131,5 +139,5 @@ export default async function middleware(request: Request): Promise<Response> {
 }
 
 export const config = {
-  matcher: ['/track/:path*', '/order/:path*'],
+  matcher: ['/track/:path*', '/order/:path*', '/meta-catalog.csv'],
 }

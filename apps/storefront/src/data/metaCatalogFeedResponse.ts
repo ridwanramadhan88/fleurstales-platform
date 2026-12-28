@@ -1,20 +1,20 @@
 /**
- * @file api/meta-catalog.ts
- * @description Vercel Function behind /meta-catalog.csv, the product feed Meta
- * Commerce Manager reads on a schedule. It uses the same anonymous, read-only
- * Supabase access as the Storefront.
+ * @file metaCatalogFeedResponse.ts
+ * @description Answers /meta-catalog.csv, the product feed Meta Commerce Manager
+ * reads on a schedule. Runs in `middleware.ts`, with the same anonymous,
+ * read-only Supabase access as the Storefront.
  *
  * Any failure answers 503 instead of a short or empty list: Meta removes
  * products that are missing from a feed it could read, but keeps the catalog
  * unchanged when the fetch itself fails.
  */
-import { createStorefrontCatalogSettingsRepository } from '../src/data/shared/repositories'
+import { createStorefrontCatalogSettingsRepository } from './shared/repositories'
 import {
   asSizeGuideTemplateWithSizes,
   createCatalogReadRepositoryWithSizeGuideSizes,
-} from '../src/data/shared/sizeGuideTemplateRepository'
-import { SupabaseHttpClient } from '../src/data/shared/supabaseHttpClient'
-import { buildMetaCatalogRows, renderMetaCatalogCsv } from '../src/domain/metaCatalogFeedDomain'
+} from './shared/sizeGuideTemplateRepository'
+import { SupabaseHttpClient } from './shared/supabaseHttpClient'
+import { buildMetaCatalogRows, renderMetaCatalogCsv } from '../domain/metaCatalogFeedDomain'
 
 const SITE_URL = 'https://www.fleurstales.com'
 
@@ -26,7 +26,7 @@ const unavailable = (reason: string): Response => {
   })
 }
 
-export async function GET(): Promise<Response> {
+export async function metaCatalogFeedResponse(): Promise<Response> {
   const url = process.env.FLEURSTALES_SUPABASE_URL?.trim().replace(/\/+$/, '')
   const publishableKey = process.env.FLEURSTALES_SUPABASE_PUBLISHABLE_KEY?.trim()
   if (!url || !publishableKey) return unavailable('Supabase is not configured.')
@@ -57,7 +57,7 @@ export async function GET(): Promise<Response> {
     return new Response(renderMetaCatalogCsv(rows), {
       headers: {
         'content-type': 'text/csv; charset=utf-8',
-        'cache-control': 'public, max-age=0, s-maxage=300',
+        'cache-control': 'no-store',
         'x-robots-tag': 'noindex',
       },
     })
