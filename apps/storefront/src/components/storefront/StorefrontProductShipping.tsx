@@ -1,9 +1,9 @@
 /**
  * @file StorefrontProductShipping.tsx
- * @description Product page block for ready-stock (nationwide) products:
- * the cheapest shipping fee to Jakarta and the rest of Jabodetabek from the
- * public rate table, and a full-width WhatsApp button. Display only — the
- * checkout still asks the server for the real fee.
+ * @description Product page block: a full-width WhatsApp button on every
+ * product and, for ready-stock (nationwide) products, the cheapest shipping
+ * fee to Jakarta and the rest of Jabodetabek from the public rate table.
+ * Display only — the checkout still asks the server for the real fee.
  */
 
 import type { FC } from 'react'
@@ -74,7 +74,7 @@ export const StorefrontProductShipping: FC<Props> = ({
     ? isIndonesian ? jakarta.etdLabel : jakarta.etdLabel.replace(/hari/g, 'days')
     : null
 
-  if (!shipsNationwide && !(soldOut && whatsappHref)) return null
+  if (!shipsNationwide && !whatsappHref) return null
 
   return (
     <div className="space-y-3" data-no-translate>
@@ -115,7 +115,7 @@ export const StorefrontProductShipping: FC<Props> = ({
           <MessageCircle className="size-5" strokeWidth={2} aria-hidden="true" />
           {soldOut
             ? isIndonesian ? 'Tanya stok lewat WhatsApp' : 'Ask about stock on WhatsApp'
-            : isIndonesian ? 'Pesan atau tanya lewat WhatsApp' : 'Order or ask on WhatsApp'}
+            : isIndonesian ? 'Tanya produk ini lewat WhatsApp' : 'Ask about this product on WhatsApp'}
         </a>
       )}
     </div>

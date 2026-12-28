@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CatalogProduct } from '../store/catalogStoreTypes'
 import { DEFAULT_OWNER_SETTINGS } from '../domain/settings/defaultOwnerSettings'
 import { useCatalogStore } from '../store/catalogStore'
+import { useSettingsStore } from '../store/settingsStore'
 import { StorefrontProductDetailPage } from './StorefrontProductDetailPage'
 
 const product: CatalogProduct = {
@@ -118,6 +119,31 @@ describe('StorefrontProductDetailPage purchase behavior', () => {
     )
     expect(screen.getByRole('button', { name: 'Small' })).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByRole('button', { name: 'Large' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('offers a WhatsApp question with the product link and the selected size', async () => {
+    const user = userEvent.setup()
+    useSettingsStore.setState((state) => ({
+      branches: state.branches.map((branch) => (
+        branch.id === 'Kedamaian' ? { ...branch, phone: '0812-3456-7890' } : branch
+      )),
+    }))
+    renderPage()
+
+    const message = () => {
+      const url = new URL(screen.getByRole<HTMLAnchorElement>('link', { name: /Ask about this product on WhatsApp|Tanya produk ini lewat WhatsApp/ }).href)
+      expect(url.origin + url.pathname).toBe('https://wa.me/6281234567890')
+      return url.searchParams.get('text')
+    }
+    expect(message()).toBe([
+      'Halo Fleurstales, saya mau tanya tentang produk ini:',
+      '',
+      '*Test Bouquet*',
+      'https://www.fleurstales.com/shop/product/BOQ-TEST-001',
+    ].join('\n'))
+
+    await user.click(screen.getByRole('button', { name: 'Large' }))
+    expect(message()).toContain('Ukuran: Large\nhttps://www.fleurstales.com/shop/product/BOQ-TEST-001')
   })
 
   it('selects a size, jumps to its photo, updates quantity and adds that variant', async () => {

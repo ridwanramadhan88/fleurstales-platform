@@ -22,7 +22,7 @@ import { getDisplayPriceIdr, getPromoPercentLabel } from "../domain/catalogDomai
 import { useScrollThresholdCartBar } from "../hooks/useScrollThresholdCartBar";
 import { useCatalogStore } from "../store/catalogStore";
 import { getStorefrontVariantSizeGuide } from "../domain/storefrontCatalogProjectionDomain";
-import { useNationalShippingWhatsapp } from "../components/storefront/storefrontWhatsapp";
+import { productWhatsappMessage, useNationalShippingWhatsapp } from "../components/storefront/storefrontWhatsapp";
 import { isWhatsappOnlyProduct } from "../domain/fixedScheduleCampaignDomain";
 import { StorefrontProductShipping } from "../components/storefront/StorefrontProductShipping";
 import { formatIdr } from "../lib/currency";
@@ -135,10 +135,10 @@ export const StorefrontProductDetailPage: FC<Props> = ({
   const whatsappOnly = isWhatsappOnlyProduct(product);
   const canPurchase = !whatsappOnly && product.isActive && Boolean(selectedVariant) && activeVariants.length > 0 && !soldOut;
   const whatsappHref = useNationalShippingWhatsapp(
-    `Halo Fleurstales, saya mau tanya produk ${product.name}.`,
+    productWhatsappMessage({ intent: "ask", product, size: selectedVariant?.size }),
   );
   const orderWhatsappHref = useNationalShippingWhatsapp(
-    `Halo Fleurstales, saya mau pesan ${product.name} (${quantity} pcs).`,
+    productWhatsappMessage({ intent: "order", product, size: selectedVariant?.size, quantity }),
   );
   const mobileCartBarVisible = useScrollThresholdCartBar({
     enabled: cartCount > 0,
