@@ -1,7 +1,9 @@
 import { cleanup } from '@testing-library/react'
-import { afterEach, beforeEach } from 'vitest'
+import { afterAll, afterEach, beforeEach } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { useUserStore } from '../store/userStore'
+
+const realSetTimeout = globalThis.setTimeout
 
 
 // Store-level tests that do not explicitly set a session use the normal
@@ -35,6 +37,11 @@ if (typeof HTMLElement !== 'undefined') {
   })
 
   afterEach(() => cleanup())
+
+  // Radix dialogs restore focus in a zero-delay timer after unmount. Let it run
+  // while jsdom still exists; otherwise it can fire after the file's teardown
+  // and fail the run as an unhandled error.
+  afterAll(() => new Promise<void>((resolve) => { realSetTimeout(resolve, 0) }))
 }
 
 class TestResizeObserver {
