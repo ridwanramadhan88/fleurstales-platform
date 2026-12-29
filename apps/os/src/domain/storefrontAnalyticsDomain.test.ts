@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseStorefrontAnalytics, percentOf, resolveStorefrontAnalyticsRange } from './storefrontAnalyticsDomain'
+import { adCampaignName, parseStorefrontAnalytics, percentOf, resolveStorefrontAnalyticsRange } from './storefrontAnalyticsDomain'
 
 describe('storefront analytics domain', () => {
   it('parses the RPC payload and fills safe defaults', () => {
@@ -24,6 +24,28 @@ describe('storefront analytics domain', () => {
     expect(parsed.topProducts[1].whatsapp).toBe(0)
     expect(parsed.campaigns[0].addedToCart).toBe(0)
     expect(parsed.devices).toEqual({ mobile: 110, tablet: 0, desktop: 10, unknown: 0 })
+  })
+
+  it('joins short and full names of the same channel', () => {
+    const parsed = parseStorefrontAnalytics({
+      sources: [
+        { source: 'langsung', visitors: 9 },
+        { source: 'ig', visitors: 8, addedToCart: 1, whatsapp: 1 },
+        { source: 'instagram', visitors: 4, addedToCart: 2, purchased: 1 },
+        { source: 'wa', visitors: 3 },
+      ],
+    })
+    expect(parsed.sources).toEqual([
+      { label: 'instagram', visitors: 12, addedToCart: 3, purchased: 1, whatsapp: 1 },
+      { label: 'langsung', visitors: 9, addedToCart: 0, purchased: 0, whatsapp: 0 },
+      { label: 'whatsapp', visitors: 3, addedToCart: 0, purchased: 0, whatsapp: 0 },
+    ])
+  })
+
+  it('names known ad campaigns and leaves others as they are', () => {
+    expect(adCampaignName('120253170302670755')?.id).toBe('Iklan Koleksi (Sales)')
+    expect(adCampaignName('xmas26_jabodetabek')).toBeNull()
+    expect(adCampaignName('constructor')).toBeNull()
   })
 
   it('never throws on an empty or malformed payload', () => {

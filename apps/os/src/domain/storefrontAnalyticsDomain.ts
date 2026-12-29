@@ -76,6 +76,38 @@ const obj = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
 const arr = (value: unknown): Record<string, unknown>[] => (Array.isArray(value) ? value.map(obj) : [])
 
+/** Short tags that Meta puts in utm_source, mapped to the names shown to staff. */
+const SOURCE_ALIASES: Record<string, string> = { ig: 'instagram', fb: 'facebook', wa: 'whatsapp' }
+
+/**
+ * Meta sends the campaign's id, not its name, in utm_campaign. Name each ad
+ * campaign here so the Owner can tell which ad brought a visitor.
+ */
+const AD_CAMPAIGN_NAMES: Record<string, { en: string; id: string }> = {
+  '120253170302670755': { en: 'Collection ad (Sales)', id: 'Iklan Koleksi (Sales)' },
+}
+
+/** Display name of a known ad campaign, or null to show the raw tag. */
+export const adCampaignName = (campaign: string): { en: string; id: string } | null =>
+  Object.hasOwn(AD_CAMPAIGN_NAMES, campaign) ? AD_CAMPAIGN_NAMES[campaign] : null
+
+/** Joins rows for the same channel ("ig" and "instagram"); each visitor has one source, so sums are exact. */
+const mergeSourceAliases = (rows: StorefrontAnalyticsSource[]): StorefrontAnalyticsSource[] => {
+  const merged = new Map<string, StorefrontAnalyticsSource>()
+  for (const row of rows) {
+    const label = Object.hasOwn(SOURCE_ALIASES, row.label) ? SOURCE_ALIASES[row.label] : row.label
+    const current = merged.get(label)
+    merged.set(label, current ? {
+      label,
+      visitors: current.visitors + row.visitors,
+      addedToCart: current.addedToCart + row.addedToCart,
+      purchased: current.purchased + row.purchased,
+      whatsapp: current.whatsapp + row.whatsapp,
+    } : { ...row, label })
+  }
+  return [...merged.values()].sort((a, b) => b.visitors - a.visitors)
+}
+
 export const parseStorefrontAnalytics = (raw: unknown): StorefrontAnalytics => {
   const root = obj(raw)
   const totals = obj(root.totals)
@@ -127,7 +159,7 @@ export const parseStorefrontAnalytics = (raw: unknown): StorefrontAnalytics => {
       added: num(row.added),
       whatsapp: num(row.whatsapp),
     })),
-    sources: arr(root.sources).map((row) => source(row, 'source')),
+    sources: mergeSourceAliases(arr(root.sources).map((row) => source(row, 'source'))),
     campaigns: arr(root.campaigns).map((row) => source(row, 'campaign')),
     devices: {
       mobile: num(devices.mobile),
