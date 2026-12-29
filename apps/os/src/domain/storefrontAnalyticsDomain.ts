@@ -48,9 +48,27 @@ export interface StorefrontAnalyticsProduct {
 export interface StorefrontAnalyticsSource {
   label: string
   visitors: number
+  viewedProduct: number
   addedToCart: number
   purchased: number
   whatsapp: number
+}
+
+/** One ad (utm_content) inside a campaign. */
+export interface StorefrontAnalyticsAd extends StorefrontAnalyticsSource {
+  campaign: string
+}
+
+/** Headline totals of the equally long period right before the chosen one. */
+export interface StorefrontAnalyticsPrevious {
+  from: string
+  to: string
+  visitors: number
+  productViews: number
+  addToCart: number
+  whatsappClicks: number
+  orders: number
+  revenueIdr: number
 }
 
 export interface StorefrontAnalytics {
@@ -62,10 +80,20 @@ export interface StorefrontAnalytics {
   topProducts: StorefrontAnalyticsProduct[]
   sources: StorefrontAnalyticsSource[]
   campaigns: StorefrontAnalyticsSource[]
+  ads: StorefrontAnalyticsAd[]
+  /** Null when recording had not started yet in the earlier period. */
+  previous: StorefrontAnalyticsPrevious | null
   devices: { mobile: number; tablet: number; desktop: number; unknown: number }
 }
 
-export type StorefrontAnalyticsRange = 'today' | '7d' | '30d'
+export type StorefrontAnalyticsRange = 'today' | '7d' | '30d' | 'custom'
+
+export interface StorefrontAnalyticsDates { from: string; to: string }
+
+/** First day the storefront recorded visits. */
+export const STOREFRONT_ANALYTICS_START = '2026-12-14'
+/** Events are deleted after this many days. */
+const RETENTION_DAYS = 180
 
 const num = (value: unknown): number => {
   const parsed = typeof value === 'number' ? value : Number(value)
@@ -81,9 +109,11 @@ export const parseStorefrontAnalytics = (raw: unknown): StorefrontAnalytics => {
   const totals = obj(root.totals)
   const funnel = obj(root.funnel)
   const devices = obj(root.devices)
-  const source = (row: Record<string, unknown>, key: 'source' | 'campaign'): StorefrontAnalyticsSource => ({
+  const previous = obj(root.previous)
+  const source = (row: Record<string, unknown>, key: 'source' | 'campaign' | 'ad'): StorefrontAnalyticsSource => ({
     label: str(row[key]) || '—',
     visitors: num(row.visitors),
+    viewedProduct: num(row.viewedProduct),
     addedToCart: num(row.addedToCart),
     purchased: num(row.purchased),
     whatsapp: num(row.whatsapp),
@@ -129,6 +159,17 @@ export const parseStorefrontAnalytics = (raw: unknown): StorefrontAnalytics => {
     })),
     sources: arr(root.sources).map((row) => source(row, 'source')),
     campaigns: arr(root.campaigns).map((row) => source(row, 'campaign')),
+    ads: arr(root.ads).map((row) => ({ ...source(row, 'ad'), campaign: str(row.campaign) })),
+    previous: root.previous ? {
+      from: str(previous.from),
+      to: str(previous.to),
+      visitors: num(previous.visitors),
+      productViews: num(previous.productViews),
+      addToCart: num(previous.addToCart),
+      whatsappClicks: num(previous.whatsappClicks),
+      orders: num(previous.orders),
+      revenueIdr: num(previous.revenueIdr),
+    } : null,
     devices: {
       mobile: num(devices.mobile),
       tablet: num(devices.tablet),
@@ -138,23 +179,46 @@ export const parseStorefrontAnalytics = (raw: unknown): StorefrontAnalytics => {
   }
 }
 
-const isoDate = (date: Date): string =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+const DAY_MS = 24 * 60 * 60 * 1000
 
-/** Jakarta calendar days for a range, both ends included. */
+/** Moves a YYYY-MM-DD calendar day by whole days. */
+const shiftDay = (day: string, days: number): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)
+
+/** Today's calendar day in Jakarta (UTC+7, no DST). */
+const jakartaToday = (now: Date): string =>
+  new Date(now.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
+
+/** Jakarta calendar days for a preset range, both ends included. */
 export const resolveStorefrontAnalyticsRange = (
-  range: StorefrontAnalyticsRange,
+  range: Exclude<StorefrontAnalyticsRange, 'custom'>,
   now: Date = new Date(),
-): { from: string; to: string } => {
-  // Shift to Jakarta (UTC+7, no DST) and read the calendar date in UTC.
-  const jakarta = new Date(now.getTime() + 7 * 60 * 60 * 1000)
-  const today = new Date(Date.UTC(jakarta.getUTCFullYear(), jakarta.getUTCMonth(), jakarta.getUTCDate()))
-  const days = range === 'today' ? 0 : range === '7d' ? 6 : 29
-  const from = new Date(today.getTime() - days * 24 * 60 * 60 * 1000)
-  const asLocal = (date: Date) => new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
-  return { from: isoDate(asLocal(from)), to: isoDate(asLocal(today)) }
+): StorefrontAnalyticsDates => {
+  const to = jakartaToday(now)
+  return { from: shiftDay(to, range === 'today' ? 0 : range === '7d' ? -6 : -29), to }
 }
+
+/** Days that can be picked: from the first recorded (and kept) day to today. */
+export const storefrontAnalyticsSelectableDays = (now: Date = new Date()): StorefrontAnalyticsDates => {
+  const to = jakartaToday(now)
+  const oldest = shiftDay(to, -(RETENTION_DAYS - 1))
+  return { from: oldest > STOREFRONT_ANALYTICS_START ? oldest : STOREFRONT_ANALYTICS_START, to }
+}
+
+/** YYYY-MM-DD as a local midnight Date, for the calendar. */
+export const dayToLocalDate = (day: string): Date => {
+  const [year, month, date] = day.split('-').map(Number)
+  return new Date(year, month - 1, date)
+}
+
+/** The calendar day of a local Date as YYYY-MM-DD. */
+export const localDateToDay = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
 /** Whole-number percentage of `part` in `whole`; 0 when there is no whole. */
 export const percentOf = (part: number, whole: number): number =>
   whole > 0 ? Math.round((part / whole) * 100) : 0
+
+/** Change against the earlier period in whole percent; null when that was 0. */
+export const percentChange = (current: number, previous: number): number | null =>
+  previous > 0 ? Math.round(((current - previous) / previous) * 100) : null
