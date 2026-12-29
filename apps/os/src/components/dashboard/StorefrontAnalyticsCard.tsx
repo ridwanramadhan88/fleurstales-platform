@@ -11,6 +11,7 @@ import { useEffect, useState, type FC } from 'react'
 import { BarChart3, RefreshCw } from 'lucide-react'
 import { fetchStorefrontAnalytics } from '../../data/storefrontAnalyticsSupabase'
 import {
+  adCampaignName,
   percentOf,
   resolveStorefrontAnalyticsRange,
   type StorefrontAnalytics,
@@ -60,6 +61,11 @@ export const StorefrontAnalyticsCard: FC = () => {
     if (label === 'whatsapp') return 'WhatsApp'
     if (label === 'google') return 'Google'
     return label
+  }
+
+  const campaignLabel = (label: string): string => {
+    const name = adCampaignName(label)
+    return name ? tr(name.en, name.id) : label
   }
 
   const totals = data?.totals
@@ -213,7 +219,7 @@ export const StorefrontAnalyticsCard: FC = () => {
               {data.campaigns.length > 0 && (
                 <>
                   <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tr('Ad campaigns', 'Kampanye iklan')}</h3>
-                  {sourceRows(data.campaigns, (label) => label)}
+                  {sourceRows(data.campaigns, campaignLabel)}
                 </>
               )}
 
