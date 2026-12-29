@@ -45,7 +45,7 @@ grant all on analytics_result to anon, authenticated;
 set local role anon;
 insert into analytics_result
 select 'tracked', to_jsonb(public.track_storefront_events(jsonb_build_array(
-  jsonb_build_object('visitorId', 'b1000000-0000-4000-8000-000000000001', 'sessionId', 'c1000000-0000-4000-8000-000000000001', 'event', 'page_view', 'path', '/shop', 'utmSource', 'Instagram', 'utmCampaign', 'xmas26_jabodetabek', 'device', 'mobile'),
+  jsonb_build_object('visitorId', 'b1000000-0000-4000-8000-000000000001', 'sessionId', 'c1000000-0000-4000-8000-000000000001', 'event', 'page_view', 'path', '/shop', 'utmSource', 'Instagram', 'utmCampaign', 'xmas26_jabodetabek', 'utmContent', 'smoke-ad-1', 'device', 'mobile'),
   jsonb_build_object('visitorId', 'b1000000-0000-4000-8000-000000000001', 'sessionId', 'c1000000-0000-4000-8000-000000000001', 'event', 'product_view', 'productCode', 'SMK-ANALYTICS-1', 'device', 'mobile'),
   jsonb_build_object('visitorId', 'b1000000-0000-4000-8000-000000000001', 'sessionId', 'c1000000-0000-4000-8000-000000000001', 'event', 'add_to_cart', 'productCode', 'SMK-ANALYTICS-1', 'quantity', 2, 'valueIdr', 500000, 'device', 'mobile'),
   jsonb_build_object('visitorId', 'b1000000-0000-4000-8000-000000000001', 'sessionId', 'c1000000-0000-4000-8000-000000000001', 'event', 'whatsapp_click', 'productCode', 'SMK-ANALYTICS-1', 'device', 'mobile'),
@@ -81,6 +81,8 @@ select set_config('request.jwt.claims', '{"sub":"a1000000-0000-4000-8000-0000000
 set local role authenticated;
 insert into analytics_result
 select 'summary', public.get_storefront_analytics((now() at time zone 'Asia/Jakarta')::date, (now() at time zone 'Asia/Jakarta')::date);
+insert into analytics_result
+select 'before_recording', public.get_storefront_analytics('2020-01-01', '2020-01-07');
 do $range$
 begin
   perform public.get_storefront_analytics(current_date, current_date - 1);
@@ -96,6 +98,7 @@ declare
   v_summary jsonb := (select value from analytics_result where step = 'summary');
   v_product jsonb;
   v_source jsonb;
+  v_ad jsonb;
 begin
   if v_tracked <> 6 then raise exception 'Expected 6 valid events recorded, got %', v_tracked; end if;
   if (select (value)::text::integer from analytics_result where step = 'not_array') <> 0 then
@@ -123,8 +126,41 @@ begin
   if v_source is null or (v_source->>'addedToCart')::integer < 1 or (v_source->>'whatsapp')::integer < 1 then
     raise exception 'Campaign row wrong: %', v_summary->'campaigns';
   end if;
+  if (v_source->>'viewedProduct')::integer < 1 then raise exception 'Campaign must count visitors who opened a product: %', v_source; end if;
+  select value into v_ad from jsonb_array_elements(v_summary->'ads') where value->>'ad' = 'smoke-ad-1';
+  if v_ad is null or v_ad->>'campaign' <> 'xmas26_jabodetabek' or (v_ad->>'visitors')::integer <> 1
+     or (v_ad->>'viewedProduct')::integer <> 1 or (v_ad->>'addedToCart')::integer <> 1 or (v_ad->>'whatsapp')::integer <> 1 then
+    raise exception 'Ad row wrong: %', v_summary->'ads';
+  end if;
+  if (select value->'previous' from analytics_result where step = 'before_recording') <> 'null'::jsonb then
+    raise exception 'There is no earlier period to compare with before recording started';
+  end if;
   if jsonb_array_length(v_summary->'daily') <> 1 then raise exception 'Daily series wrong: %', v_summary->'daily'; end if;
 end
 $check$;
+
+-- The earlier period stops at the same time of day as the running one: a
+-- visit at the start of yesterday counts, one a minute later than now does not.
+insert into public.storefront_events(occurred_at, visitor_id, session_id, event) values
+  (((now() at time zone 'Asia/Jakarta')::date - 1)::timestamp at time zone 'Asia/Jakarta', 'b1000000-0000-4000-8000-000000000003', 'c1000000-0000-4000-8000-000000000003', 'add_to_cart'),
+  (now() - interval '1 day' + interval '1 minute', 'b1000000-0000-4000-8000-000000000004', 'c1000000-0000-4000-8000-000000000004', 'add_to_cart');
+set local role authenticated;
+insert into analytics_result
+select 'compared', public.get_storefront_analytics((now() at time zone 'Asia/Jakarta')::date, (now() at time zone 'Asia/Jakarta')::date);
+reset role;
+do $previous$
+declare
+  v_before jsonb := (select value->'previous' from analytics_result where step = 'summary');
+  v_after jsonb := (select value->'previous' from analytics_result where step = 'compared');
+begin
+  if (v_after->>'visitors')::integer - coalesce((v_before->>'visitors')::integer, 0) <> 1
+     or (v_after->>'addToCart')::integer - coalesce((v_before->>'addToCart')::integer, 0) <> 1 then
+    raise exception 'Previous period wrong: before %, after %', v_before, v_after;
+  end if;
+  if (v_after->>'to')::date <> (now() at time zone 'Asia/Jakarta')::date - 1 then
+    raise exception 'Previous period dates wrong: %', v_after;
+  end if;
+end
+$previous$;
 
 rollback;
