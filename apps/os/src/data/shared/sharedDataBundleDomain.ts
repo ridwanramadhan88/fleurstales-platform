@@ -94,7 +94,7 @@ export const validateSharedDataBundle = (bundle: SharedDataBundleV1): SharedData
     for (const image of product.images) {
       if (image.productId !== product.id) errors.push(`Image ${image.id} has the wrong productId.`)
       if (!image.storagePath.trim()) errors.push(`Image ${image.id} is missing a storage path.`)
-      if (image.byteSize !== undefined && image.byteSize > 102400) errors.push(`Image ${image.id} exceeds the 100 KB shared-media limit.`)
+      if (image.byteSize !== undefined && image.byteSize > 307200) errors.push(`Image ${image.id} exceeds the 300 KB shared-media limit.`)
     }
   }
 

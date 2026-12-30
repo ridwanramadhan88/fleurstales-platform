@@ -2,11 +2,12 @@ import type { CatalogImageMimeType, CatalogProduct, CatalogProductImage } from '
 
 export const CATALOG_IMAGE_SIZE_PX = 800
 /** Product and variant photos are 4:5, matching the Storefront card and detail gallery. */
-export const CATALOG_PRODUCT_IMAGE_SIZE = { width: 800, height: 1000 } as const
+export const CATALOG_PRODUCT_IMAGE_SIZE = { width: 1200, height: 1500 } as const
 /** Size-guide pictures stay square. */
 export const CATALOG_SQUARE_IMAGE_SIZE = { width: CATALOG_IMAGE_SIZE_PX, height: CATALOG_IMAGE_SIZE_PX } as const
 export const CATALOG_IMAGE_MAX_ZOOM = 3
-export const CATALOG_IMAGE_MAX_BYTES = 100 * 1024
+export const CATALOG_IMAGE_MAX_BYTES = 300 * 1024
+export const CATALOG_SQUARE_IMAGE_MAX_BYTES = 100 * 1024
 export const CATALOG_IMAGE_MAX_COUNT = 5
 /** New Product Editor ownership rule: one photo per variant. */
 export const CATALOG_EDITOR_IMAGE_MAX_COUNT = 1
@@ -188,7 +189,7 @@ export const prepareCatalogImageUpload = (
     throw new Error('Catalog product images must be JPEG before Storage upload.')
   }
   if (blob.size > CATALOG_IMAGE_MAX_BYTES) {
-    throw new Error('Catalog product image exceeds the 100 KB Storage limit.')
+    throw new Error('Catalog product image exceeds the 300 KB Storage limit.')
   }
   return {
     imageId: image.id,
@@ -246,5 +247,5 @@ export const exportCatalogImage = (
     if (getDataUrlByteSize(result) <= maxBytes) return result
   }
 
-  throw new Error('This image could not be compressed below 100 KB. Try a simpler image.')
+  throw new Error(`This image could not be compressed below ${Math.round(maxBytes / 1024)} KB. Try a simpler image.`)
 }

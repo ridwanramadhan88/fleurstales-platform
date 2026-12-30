@@ -1,7 +1,7 @@
 /**
  * @file ImageDropInput.tsx
  * @description Catalog image input with a required crop-frame step.
- * Product photos are 800x1000 (4:5); size guides are 800x800. JPEG, at most 100 KB.
+ * Product photos are 1200x1500 (4:5, max 300 KB); size guides 800x800 (max 100 KB). JPEG.
  */
 
 import type { FC, ChangeEvent } from 'react'
@@ -10,6 +10,7 @@ import { Crop, ImageOff, Pencil, Trash2, UploadCloud } from 'lucide-react'
 import {
   CATALOG_IMAGE_MAX_BYTES,
   CATALOG_PRODUCT_IMAGE_SIZE,
+  CATALOG_SQUARE_IMAGE_MAX_BYTES,
   CATALOG_SQUARE_IMAGE_SIZE,
   type CatalogImageCrop,
   drawCatalogImageCrop,
@@ -18,6 +19,7 @@ import {
 } from '../../domain/catalogImageDomain'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog'
 import { CropFrameEditor } from './CropFrameEditor'
+import { getCropFrame } from '../../domain/catalogCropFrame'
 
 export interface ImageDropInputProps {
   value?: string
@@ -54,6 +56,7 @@ export const ImageDropInput: FC<ImageDropInputProps> = ({
   shape = 'product',
 }) => {
   const size = shape === 'product' ? CATALOG_PRODUCT_IMAGE_SIZE : CATALOG_SQUARE_IMAGE_SIZE
+  const maxBytes = shape === 'product' ? CATALOG_IMAGE_MAX_BYTES : CATALOG_SQUARE_IMAGE_MAX_BYTES
   const frameClass = shape === 'product' ? 'aspect-[4/5]' : 'aspect-square'
   const [isDragActive, setIsDragActive] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -116,7 +119,7 @@ export const ImageDropInput: FC<ImageDropInputProps> = ({
     setError(null)
     try {
       drawCatalogImageCrop(exportCanvasRef.current, sourceImage, crop, size)
-      const result = exportCatalogImage(exportCanvasRef.current)
+      const result = exportCatalogImage(exportCanvasRef.current, maxBytes)
       onChange(result)
       setEditorOpen(false)
       resetEditor()
@@ -175,7 +178,7 @@ export const ImageDropInput: FC<ImageDropInputProps> = ({
           {isDragActive ? <UploadCloud className="size-6 text-primary" /> : compact ? <UploadCloud className="size-5 text-muted-foreground" /> : <ImageOff className="size-6 text-muted-foreground" />}
           <p className="text-2xs font-medium text-foreground">{compact ? '+ Tambah foto' : 'Tarik & lepas gambar'}</p>
           {!compact && <p className="text-2xs text-muted-foreground">{dropHint ?? `Potong ke rasio ${shape === 'product' ? '4:5' : '1:1'} sebelum digunakan`}</p>}
-          {!compact && <p id="catalog-image-requirements" className="text-2xs text-muted-foreground">{size.width}×{size.height} JPEG · maksimal 100 KB</p>}
+          {!compact && <p id="catalog-image-requirements" className="text-2xs text-muted-foreground">{size.width}×{size.height} JPEG · maksimal {maxBytes / 1024} KB</p>}
         </div>
       )}
 
@@ -203,10 +206,15 @@ export const ImageDropInput: FC<ImageDropInputProps> = ({
                 safeZone={shape === 'product'}
               />
             ) : null}
+            {sourceImage && getCropFrame({ width: sourceImage.naturalWidth, height: sourceImage.naturalHeight }, size.width / size.height, crop).width < size.width * 0.75 ? (
+              <p className="text-xs font-medium text-destructive" role="status">
+                Area yang dipilih terlalu kecil, hasilnya bisa pecah. Perbesar bingkai atau pakai foto yang lebih besar.
+              </p>
+            ) : null}
             <p className="text-xs text-muted-foreground">
               Geser bingkai untuk memindahkan, tarik sudutnya untuk mengatur ukuran.
               {shape === 'product' ? ' Pastikan bunga berada di area tengah (1:1). Hasil: foto 4:5, ' : ' Hasil: foto persegi, '}
-              {size.width}×{size.height} JPEG, maksimal {CATALOG_IMAGE_MAX_BYTES / 1024} KB.
+              {size.width}×{size.height} JPEG, maksimal {maxBytes / 1024} KB.
             </p>
           </div>
 
