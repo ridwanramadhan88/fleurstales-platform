@@ -1,6 +1,11 @@
 import type { CatalogImageMimeType, CatalogProduct, CatalogProductImage } from '../store/catalogStoreTypes'
 
 export const CATALOG_IMAGE_SIZE_PX = 800
+/** Product and variant photos are 4:5, matching the Storefront card and detail gallery. */
+export const CATALOG_PRODUCT_IMAGE_SIZE = { width: 800, height: 1000 } as const
+/** Size-guide pictures stay square. */
+export const CATALOG_SQUARE_IMAGE_SIZE = { width: CATALOG_IMAGE_SIZE_PX, height: CATALOG_IMAGE_SIZE_PX } as const
+export const CATALOG_IMAGE_MAX_ZOOM = 3
 export const CATALOG_IMAGE_MAX_BYTES = 100 * 1024
 export const CATALOG_IMAGE_MAX_COUNT = 5
 /** New Product Editor ownership rule: one photo per variant. */
@@ -137,8 +142,8 @@ export const createLocalCatalogProductImage = (params: {
   mimeType: inferMimeType(params.url) ?? CATALOG_IMAGE_MIME_TYPE,
   ...(params.url.startsWith('data:image/jpeg') ? {
     byteSize: getDataUrlByteSize(params.url),
-    width: CATALOG_IMAGE_SIZE_PX,
-    height: CATALOG_IMAGE_SIZE_PX,
+    width: CATALOG_PRODUCT_IMAGE_SIZE.width,
+    height: CATALOG_PRODUCT_IMAGE_SIZE.height,
   } : {}),
 })
 
@@ -192,8 +197,8 @@ export const prepareCatalogImageUpload = (
     blob,
     mimeType: CATALOG_IMAGE_MIME_TYPE,
     byteSize: blob.size,
-    width: image.width ?? CATALOG_IMAGE_SIZE_PX,
-    height: image.height ?? CATALOG_IMAGE_SIZE_PX,
+    width: image.width ?? CATALOG_PRODUCT_IMAGE_SIZE.width,
+    height: image.height ?? CATALOG_PRODUCT_IMAGE_SIZE.height,
   }
 }
 
@@ -201,30 +206,31 @@ export const drawCatalogImageCrop = (
   canvas: HTMLCanvasElement,
   image: HTMLImageElement,
   crop: CatalogImageCrop,
+  size: { width: number; height: number } = CATALOG_PRODUCT_IMAGE_SIZE,
 ): void => {
   const context = canvas.getContext('2d')
   if (!context) throw new Error('Image editor is unavailable in this browser.')
 
-  const outputSize = CATALOG_IMAGE_SIZE_PX
-  canvas.width = outputSize
-  canvas.height = outputSize
+  const { width, height } = size
+  canvas.width = width
+  canvas.height = height
 
-  context.clearRect(0, 0, outputSize, outputSize)
+  context.clearRect(0, 0, width, height)
   context.fillStyle = '#ffffff'
-  context.fillRect(0, 0, outputSize, outputSize)
+  context.fillRect(0, 0, width, height)
 
-  const safeZoom = Math.min(3, Math.max(1, crop.zoom))
-  const baseScale = Math.max(outputSize / image.naturalWidth, outputSize / image.naturalHeight)
+  const safeZoom = Math.min(CATALOG_IMAGE_MAX_ZOOM, Math.max(1, crop.zoom))
+  const baseScale = Math.max(width / image.naturalWidth, height / image.naturalHeight)
   const scale = baseScale * safeZoom
   const renderedWidth = image.naturalWidth * scale
   const renderedHeight = image.naturalHeight * scale
-  const maxShiftX = Math.max(0, (renderedWidth - outputSize) / 2)
-  const maxShiftY = Math.max(0, (renderedHeight - outputSize) / 2)
+  const maxShiftX = Math.max(0, (renderedWidth - width) / 2)
+  const maxShiftY = Math.max(0, (renderedHeight - height) / 2)
   const normalizedX = Math.min(1, Math.max(-1, crop.offsetX))
   const normalizedY = Math.min(1, Math.max(-1, crop.offsetY))
 
-  const destinationX = (outputSize - renderedWidth) / 2 + normalizedX * maxShiftX
-  const destinationY = (outputSize - renderedHeight) / 2 + normalizedY * maxShiftY
+  const destinationX = (width - renderedWidth) / 2 + normalizedX * maxShiftX
+  const destinationY = (height - renderedHeight) / 2 + normalizedY * maxShiftY
 
   context.imageSmoothingEnabled = true
   context.imageSmoothingQuality = 'high'

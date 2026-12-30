@@ -93,7 +93,7 @@ export const CatalogProductImagesField: FC<Props> = ({
                 const index = extraIndex + 1
                 return (
                   <li key={image.id} className="space-y-1">
-                    <div className="aspect-square overflow-hidden rounded-lg bg-muted ring-1 ring-border/70">
+                    <div className="aspect-[4/5] overflow-hidden rounded-lg bg-muted ring-1 ring-border/70">
                       <img src={image.url} alt={(productName?.trim() || 'Produk') + ' — slide ' + (index + 1)} className="h-full w-full object-cover" />
                     </div>
                     <div className="flex items-center gap-1">

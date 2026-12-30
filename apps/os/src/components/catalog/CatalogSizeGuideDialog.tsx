@@ -359,7 +359,7 @@ export const CatalogSizeGuideDialog: FC<CatalogSizeGuideDialogProps> = ({ open, 
                                   <input value={size.name} onChange={(event) => updateSize(selectedTemplate.id, size.id, { name: event.target.value })} className={inputClass} />
                                 </label>
                                 <div className="max-w-xs">
-                                  <ImageDropInput value={size.guideImageUrl} onChange={(value) => handleGuideImage(selectedTemplate.id, size.id, value)} label="Gambar panduan" editorTitle={`Potong panduan ${size.name}`} previewAlt={`Panduan ukuran ${size.name}`} />
+                                  <ImageDropInput shape="square" value={size.guideImageUrl} onChange={(value) => handleGuideImage(selectedTemplate.id, size.id, value)} label="Gambar panduan" editorTitle={`Potong panduan ${size.name}`} previewAlt={`Panduan ukuran ${size.name}`} />
                                 </div>
                                 {active ? (
                                   <div className="flex flex-wrap items-center gap-2">

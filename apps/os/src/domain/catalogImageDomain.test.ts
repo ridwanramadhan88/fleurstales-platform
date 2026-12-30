@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   CATALOG_IMAGE_MAX_BYTES,
-  CATALOG_IMAGE_SIZE_PX,
   assignCatalogImageStoragePaths,
   buildCatalogImageStoragePath,
   drawCatalogImageCrop,
@@ -50,7 +49,7 @@ describe('catalog image processing', () => {
     expect(upload?.byteSize).toBe(4)
   })
 
-  it('draws an 800x800 square crop', () => {
+  it('draws an 800x1000 (4:5) product crop', () => {
     const drawImage = vi.fn()
     const fillRect = vi.fn()
     const clearRect = vi.fn()
@@ -70,8 +69,8 @@ describe('catalog image processing', () => {
 
     drawCatalogImageCrop(canvas, image, { zoom: 1, offsetX: 0, offsetY: 0 })
 
-    expect(canvas.width).toBe(CATALOG_IMAGE_SIZE_PX)
-    expect(canvas.height).toBe(CATALOG_IMAGE_SIZE_PX)
+    expect(canvas.width).toBe(800)
+    expect(canvas.height).toBe(1000)
     expect(drawImage).toHaveBeenCalledOnce()
   })
 
