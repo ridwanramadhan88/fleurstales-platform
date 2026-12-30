@@ -10,6 +10,7 @@ import type { FC } from 'react'
 import { ChevronRight, ImageOff, MoreHorizontal, Pencil, Sparkles, Tag, Archive, ArchiveRestore } from 'lucide-react'
 import type { CatalogProduct } from '../../store/catalogStoreTypes'
 import { getDisplayPriceIdr } from '../../domain/catalogDomain'
+import { toCatalogThumbnail } from '../../data/shared/catalogThumbnail'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu'
 
 export interface CatalogProductRowProps {
@@ -75,7 +76,7 @@ export const CatalogProductRow: FC<CatalogProductRowProps> = ({
         {product.thumbnail ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={product.thumbnail}
+            src={toCatalogThumbnail(product.thumbnail)}
             alt={product.name}
             className="h-full w-full object-cover"
           />

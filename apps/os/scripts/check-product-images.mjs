@@ -40,7 +40,7 @@ for (const token of [
 for (const token of [
   'CATALOG_IMAGE_MAX_COUNT = 5',
   'CATALOG_EDITOR_IMAGE_MAX_COUNT = 1',
-  'CATALOG_IMAGE_MAX_BYTES = 100 * 1024',
+  'CATALOG_IMAGE_MAX_BYTES = 300 * 1024',
   'normalizeCatalogProductImages',
   'prepareCatalogImageUpload',
   'assignCatalogImageStoragePaths',

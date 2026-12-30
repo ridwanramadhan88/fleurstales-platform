@@ -4,6 +4,7 @@
  * storefront's "Flower of the Month", for this month or next month.
  */
 
+import { toCatalogThumbnail } from '../../data/shared/catalogThumbnail'
 import { useEffect, useMemo, useState, type FC } from 'react'
 import { Check, Search, X } from 'lucide-react'
 import { useCatalogStore } from '../../store/catalogStore'
@@ -116,7 +117,7 @@ export const FlowerOfTheMonthDialog: FC<FlowerOfTheMonthDialogProps> = ({ open, 
                 <ol className="mt-2 space-y-2">
                   {chosen.map((product) => (
                     <li key={product.id} className="flex items-center gap-2 rounded-xl border border-border p-2">
-                      {product.thumbnail ? <img src={product.thumbnail} alt="" className="size-10 shrink-0 rounded-lg object-cover" /> : <span className="size-10 shrink-0 rounded-lg bg-surface-panel" />}
+                      {product.thumbnail ? <img src={toCatalogThumbnail(product.thumbnail)} alt="" className="size-10 shrink-0 rounded-lg object-cover" /> : <span className="size-10 shrink-0 rounded-lg bg-surface-panel" />}
                       <p className="min-w-0 flex-1 truncate text-sm font-medium">{product.name}</p>
                       <button type="button" onClick={() => patchCurrent({ productIds: toggleHighlightProduct(current.productIds, product.id) })} aria-label={`${tr('Remove', 'Hapus')} ${product.name}`} className="flex size-11 items-center justify-center rounded-full border border-border text-destructive"><X className="size-4" /></button>
                     </li>
@@ -146,7 +147,7 @@ export const FlowerOfTheMonthDialog: FC<FlowerOfTheMonthDialogProps> = ({ open, 
                     <li key={product.id}>
                       <button type="button" aria-pressed={selected} onClick={() => patchCurrent({ productIds: toggleHighlightProduct(current.productIds, product.id) })}
                         className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left disabled:opacity-40 ${selected ? 'bg-primary/10' : 'hover:bg-accent'}`}>
-                        {product.thumbnail ? <img src={product.thumbnail} alt="" loading="lazy" className="size-9 shrink-0 rounded-lg object-cover" /> : <span className="size-9 shrink-0 rounded-lg bg-surface-panel" />}
+                        {product.thumbnail ? <img src={toCatalogThumbnail(product.thumbnail)} alt="" loading="lazy" className="size-9 shrink-0 rounded-lg object-cover" /> : <span className="size-9 shrink-0 rounded-lg bg-surface-panel" />}
                         <span className="min-w-0 flex-1 truncate text-sm">{product.name}</span>
                         {selected && <Check className="size-4 shrink-0 text-primary" />}
                       </button>

@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   CATALOG_IMAGE_MAX_BYTES,
-  CATALOG_IMAGE_SIZE_PX,
   assignCatalogImageStoragePaths,
   buildCatalogImageStoragePath,
   drawCatalogImageCrop,
@@ -50,7 +49,7 @@ describe('catalog image processing', () => {
     expect(upload?.byteSize).toBe(4)
   })
 
-  it('draws an 800x800 square crop', () => {
+  it('draws a 1200x1500 (4:5) product crop', () => {
     const drawImage = vi.fn()
     const fillRect = vi.fn()
     const clearRect = vi.fn()
@@ -70,13 +69,13 @@ describe('catalog image processing', () => {
 
     drawCatalogImageCrop(canvas, image, { zoom: 1, offsetX: 0, offsetY: 0 })
 
-    expect(canvas.width).toBe(CATALOG_IMAGE_SIZE_PX)
-    expect(canvas.height).toBe(CATALOG_IMAGE_SIZE_PX)
+    expect(canvas.width).toBe(1200)
+    expect(canvas.height).toBe(1500)
     expect(drawImage).toHaveBeenCalledOnce()
   })
 
-  it('reduces JPEG quality until the result is no larger than 100 KB', () => {
-    const oversized = `data:image/jpeg;base64,${'A'.repeat(150_000)}`
+  it('reduces JPEG quality until the result is within the size limit', () => {
+    const oversized = `data:image/jpeg;base64,${'A'.repeat(450_000)}`
     const accepted = `data:image/jpeg;base64,${'A'.repeat(100_000)}`
     const toDataURL = vi.fn()
       .mockReturnValueOnce(oversized)
