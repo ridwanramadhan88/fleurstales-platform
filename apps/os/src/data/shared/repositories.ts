@@ -1,3 +1,4 @@
+import { createCatalogThumbnail, hasCatalogThumbnail, toCatalogThumbnail } from './catalogThumbnail'
 import type {
   CreateInternalOrderInput,
   ExpeditionQuote,
@@ -379,10 +380,24 @@ export const createCatalogAdminRepository = (client: SupabaseHttpClient): Catalo
       )
     },
     async uploadProductImage(input) {
-      await client.uploadStorageObject('product-images', input.image.storagePath, input.blob, {
-        upsert: false,
-        cacheControl: '31536000',
-      })
+      const path = input.image.storagePath
+      const thumbnailPath = hasCatalogThumbnail(path) ? toCatalogThumbnail(path) : null
+      // Thumbnail first: a stored full photo must never be missing its small copy.
+      if (thumbnailPath) {
+        await client.uploadStorageObject('product-images', thumbnailPath, await createCatalogThumbnail(input.blob), {
+          upsert: true,
+          cacheControl: '31536000',
+        })
+      }
+      try {
+        await client.uploadStorageObject('product-images', path, input.blob, {
+          upsert: false,
+          cacheControl: '31536000',
+        })
+      } catch (error) {
+        if (thumbnailPath) await client.removeStorageObjects('product-images', [thumbnailPath]).catch(() => undefined)
+        throw error
+      }
       return {
         id: input.image.id,
         productId: input.productId,
@@ -409,7 +424,10 @@ export const createCatalogAdminRepository = (client: SupabaseHttpClient): Catalo
       )
     },
     async removeProductImageObjects(paths) {
-      await client.removeStorageObjects('product-images', paths)
+      await client.removeStorageObjects('product-images', [
+        ...paths,
+        ...paths.filter(hasCatalogThumbnail).map(toCatalogThumbnail),
+      ])
     },
     async uploadSizeGuide(input) {
       await client.uploadStorageObject('size-guides', input.template.storagePath, input.blob, {

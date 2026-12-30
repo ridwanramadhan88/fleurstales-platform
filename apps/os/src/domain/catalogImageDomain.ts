@@ -154,7 +154,7 @@ const safeObjectSegment = (value: string): string => {
 }
 
 export const buildCatalogImageStoragePath = (productId: string, imageId: string, contentVersion?: string): string =>
-  `${safeObjectSegment(productId)}/${safeObjectSegment(imageId)}${contentVersion ? `-${safeObjectSegment(contentVersion)}` : ''}.jpg`
+  `${safeObjectSegment(productId)}/${safeObjectSegment(imageId)}${contentVersion ? `-${safeObjectSegment(contentVersion)}-hd` : ''}.jpg`
 
 export const assignCatalogImageStoragePaths = (
   productId: string,

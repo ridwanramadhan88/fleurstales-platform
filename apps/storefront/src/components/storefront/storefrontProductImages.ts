@@ -1,3 +1,4 @@
+import { toCatalogThumbnail } from '../../data/shared/catalogThumbnail'
 import type { CatalogProduct, CatalogVariant } from '../../store/catalogStoreTypes'
 import { getCatalogProductImageUrls } from '../../domain/catalogImageDomain'
 
@@ -80,7 +81,7 @@ export const getStorefrontVariantPrimaryImage = (
  * surfaces should use getStorefrontVariantPrimaryImage instead.
  */
 export const getStorefrontProductThumbnail = (product: CatalogProduct): string =>
-  getStorefrontPrimaryImage(product) ?? ''
+  toCatalogThumbnail(getStorefrontPrimaryImage(product) ?? '')
 
 export const getStorefrontProductThumbnailById = (
   products: CatalogProduct[],
@@ -100,6 +101,6 @@ export const getStorefrontCartLineImage = (
   const variant = variantId
     ? product.variants.find((item) => item.id === variantId)
     : undefined
-  return getStorefrontVariantPrimaryImage(product, variant)
-    ?? getStorefrontProductThumbnail(product)
+  return toCatalogThumbnail(getStorefrontVariantPrimaryImage(product, variant)
+    ?? getStorefrontProductThumbnail(product))
 }
