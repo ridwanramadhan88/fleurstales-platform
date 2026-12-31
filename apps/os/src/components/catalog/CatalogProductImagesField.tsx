@@ -134,7 +134,7 @@ export const CatalogProductImagesField: FC<Props> = ({
       <p className="max-w-[360px] text-2xs leading-4 text-muted-foreground">
         {isVariant
           ? 'Maksimal 1 foto untuk ukuran ini. Foto ini dipakai saat ukuran dipilih di Storefront.'
-          : 'Maksimal ' + maxCount + ' foto. Foto pertama menjadi foto default katalog; foto lainnya tampil sebagai slide saat detail produk dibuka. Foto varian diatur per ukuran.'}
+          : 'Maksimal ' + maxCount + ' foto. Foto pertama menjadi foto default katalog; foto lainnya tampil sebagai slide saat detail produk dibuka. Foto per ukuran hanya untuk produk dengan lebih dari satu ukuran.'}
       </p>
     </div>
   )

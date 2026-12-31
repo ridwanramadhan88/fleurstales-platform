@@ -3,6 +3,8 @@ import type { CatalogCategory, CatalogMaterial, CatalogProduct } from '../../sto
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
 import type { CatalogFormState } from './CatalogItemFormSheet'
 import { CatalogProductImagesField } from './CatalogProductImagesField'
+import { isSizePhotoReplaced } from '../../domain/catalogSingleVariantPhoto'
+import { toCatalogThumbnail } from '../../data/shared/catalogThumbnail'
 import { useBilingualCopy } from '../../i18n/bilingualCopy'
 
 interface Props {
@@ -33,6 +35,11 @@ export const CatalogProductDetailsSection: FC<Props> = ({
   const update = <K extends keyof CatalogFormState>(field: K, value: CatalogFormState[K]) =>
     setForm((previous) => ({ ...previous, [field]: value }))
 
+  // One-size products upload photos in one place; an older size photo is only shown here.
+  const onlyVariant = form.variants.length === 1 ? form.variants[0] : undefined
+  const sizePhoto = onlyVariant?.images[0]
+  const sizePhotoReplaced = isSizePhotoReplaced(form.images, onlyVariant?.images ?? [], form.variants.length)
+
   const toggleOccasion = (occasion: CatalogCategory) => {
     setForm((previous) => {
       const current = new Set(previous.occasionTags)
@@ -45,12 +52,36 @@ export const CatalogProductDetailsSection: FC<Props> = ({
 
   return (
     <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
-      <CatalogProductImagesField
-        images={form.images}
-        onChange={(images) => update('images', images)}
-        productName={form.name}
-        kind="catalog"
-      />
+      <div className="space-y-3">
+        <CatalogProductImagesField
+          images={form.images}
+          onChange={(images) => update('images', images)}
+          productName={form.name}
+          kind="catalog"
+        />
+        {sizePhoto ? (
+          <div className="flex max-w-[220px] items-start gap-3 rounded-xl border border-border/70 p-2">
+            <img src={toCatalogThumbnail(sizePhoto.url)} alt="" className={'aspect-[4/5] w-12 shrink-0 rounded-lg object-cover' + (sizePhotoReplaced ? ' opacity-40' : '')} />
+            <div className="min-w-0 space-y-1">
+              <p className="text-xs font-medium text-foreground">{tr('Size photo', 'Foto ukuran')}</p>
+              <p className="text-2xs leading-4 text-muted-foreground">
+                {sizePhotoReplaced
+                  ? tr('Removed when you save; the catalog photo is used instead.', 'Dihapus saat disimpan, diganti foto katalog.')
+                  : tr('Shown in the cart. Remove it to use the catalog photo.', 'Tampil di keranjang. Hapus agar foto katalog yang dipakai.')}
+              </p>
+              {!sizePhotoReplaced && form.images.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setForm((previous) => ({ ...previous, variants: previous.variants.map((variant) => ({ ...variant, images: [] })) }))}
+                  className="inline-flex h-8 items-center rounded-full bg-muted px-3 text-2xs font-medium text-destructive hover:bg-accent"
+                >
+                  {tr('Remove photo', 'Hapus foto ini')}
+                </button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+      </div>
 
       <div className="grid min-w-0 gap-4 sm:grid-cols-2">
         {product ? (
@@ -118,12 +149,6 @@ export const CatalogProductDetailsSection: FC<Props> = ({
             <SelectContent>{arrangementTypeOptions.map((type) => <SelectItem key={type} value={type}>{type}</SelectItem>)}</SelectContent>
           </Select>
           {fieldErrors.productType ? <p id="catalog-product-type-error" className="text-xs text-destructive" role="alert">{fieldErrors.productType}</p> : null}
-        </div>
-
-        <div className="space-y-1.5">
-          <label className={labelClass}>Collection / Series</label>
-          <input value={form.collectionSeries} onChange={(event) => update('collectionSeries', event.target.value)} placeholder="Example: Omakase" className={inputClass} />
-          <p className="text-xs text-muted-foreground">Groups products in the storefront. It is not added to the product name.</p>
         </div>
 
         <div className="space-y-1.5">

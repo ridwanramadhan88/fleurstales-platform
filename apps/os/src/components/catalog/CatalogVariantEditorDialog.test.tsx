@@ -29,7 +29,7 @@ const newSmall = (): VariantRow => ({
   flowerRecipe: [],
 })
 
-const renderEditor = (onApply = vi.fn(), recipeOptional = false) => {
+const renderEditor = (onApply = vi.fn(), showPhotoStep = true) => {
   render(
     <CatalogVariantEditorDialog
       open
@@ -38,7 +38,7 @@ const renderEditor = (onApply = vi.fn(), recipeOptional = false) => {
       variantLabel="Atur varian · Small"
       sizeTemplate={chart}
       reservedSizeOptionIds={new Set()}
-      recipeOptional={recipeOptional}
+      showPhotoStep={showPhotoStep}
       onApply={onApply}
     />,
   )
@@ -67,12 +67,11 @@ describe('Variant editor linear steps', () => {
     expect(screen.getByText(/Opsional, maks\. 1 foto/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Lewati' }))
 
-    // Step 3: saving needs at least one recipe item.
-    await user.click(screen.getByRole('button', { name: /Simpan ukuran/ }))
-    expect(screen.getByText('Varian aktif wajib memiliki minimal 1 item Resep Bunga.')).toBeInTheDocument()
-    expect(onApply).not.toHaveBeenCalled()
-
+    // Step 3: the recipe is optional, but a started row must be complete.
     await user.click(screen.getByRole('button', { name: 'Tambah bunga' }))
+    await user.click(screen.getByRole('button', { name: /Simpan ukuran/ }))
+    expect(screen.getByText('Bunga 1: nama bunga wajib diisi.')).toBeInTheDocument()
+    expect(onApply).not.toHaveBeenCalled()
     await user.type(screen.getByPlaceholderText('Contoh: Mawar Merah'), 'Mawar')
     await user.click(screen.getByRole('button', { name: /Simpan ukuran/ }))
 
@@ -95,14 +94,13 @@ describe('Variant editor linear steps', () => {
     expect(screen.getByPlaceholderText('Rp0')).toHaveValue(90000)
   })
 
-  it('lets ready-stock (nationwide) products save without a flower recipe', async () => {
+  it('saves a one-size product without a photo step or a flower recipe', async () => {
     const user = userEvent.setup()
-    const onApply = renderEditor(vi.fn(), true)
+    const onApply = renderEditor(vi.fn(), false)
+    expect(screen.queryByRole('button', { name: /Foto/ })).toBeNull()
     await user.type(screen.getByPlaceholderText('Rp0'), '150000')
     await user.click(screen.getByRole('button', { name: 'Lanjut' }))
-    await user.click(screen.getByRole('button', { name: 'Lewati' }))
     await user.click(screen.getByRole('button', { name: /Simpan ukuran/ }))
-    expect(screen.queryByText('Varian aktif wajib memiliki minimal 1 item Resep Bunga.')).toBeNull()
     expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ price: '150000', flowerRecipe: [] }))
   })
 })
