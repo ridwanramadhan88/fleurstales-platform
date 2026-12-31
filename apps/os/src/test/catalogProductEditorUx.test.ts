@@ -72,7 +72,7 @@ describe('Catalog Product Editor UX regressions', () => {
     expect(variantDialogSource).toContain('h-[100dvh] max-h-[100dvh]')
     expect(variantDialogSource).toContain("{ id: 'detail', label: 'Detail' }")
     expect(variantDialogSource).toContain("{ id: 'foto', label: 'Foto · opsional' }")
-    expect(variantDialogSource).toContain("{ id: 'resep', label: 'Resep' }")
+    expect(variantDialogSource).toContain("{ id: 'resep', label: 'Resep · opsional' }")
     expect(variantDialogSource).not.toContain('TabsTrigger')
     expect(variantDialogSource).toContain("{stepIndex === 0 ? 'Batal' : 'Kembali'}")
     expect(variantDialogSource).toContain("{step === 'foto' && draft.images.length === 0 ? 'Lewati' : 'Lanjut'}")
@@ -102,15 +102,15 @@ describe('Catalog Product Editor UX regressions', () => {
     expect(variantDialogSource).toContain('Tanpa foto, dipakai foto katalog.')
   })
 
-  it('requires price, recipe and a chart size for active variants, with the size photo optional', () => {
-    expect(variantDialogSource).toContain('Varian aktif wajib memiliki minimal 1 item Resep Bunga.')
+  it('requires price and a chart size for active variants, with size photo and recipe optional', () => {
+    expect(variantDialogSource).not.toContain('wajib memiliki minimal 1 item Resep Bunga')
     expect(variantDialogSource).toContain('Varian aktif harus memakai ukuran dari template ukuran.')
     expect(variantDialogSource).toContain("setStep('resep')")
     expect(variantDialogSource).not.toContain('wajib memiliki tepat 1 foto ukuran')
     expect(variantDialogSource).not.toContain("setStep('foto')")
     expect(formSource).toContain('Foto katalog default wajib diisi untuk produk aktif.')
     expect(formSource).not.toContain("row.status === 'active' && row.images.length !== 1")
-    expect(formSource).toContain("row.status === 'active' && row.flowerRecipe.length === 0")
+    expect(formSource).not.toContain('wajib memiliki minimal 1 item Resep Bunga')
     expect(formSource).toContain('!sizeTemplateSizeIds.has(row.sizeOptionId)')
   })
 

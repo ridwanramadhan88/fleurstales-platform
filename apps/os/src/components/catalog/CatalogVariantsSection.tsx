@@ -11,7 +11,6 @@ interface Props {
   addVariant: (variant?: VariantRow) => void
   removeVariant: (index: number) => void
   productName?: string
-  recipeOptional?: boolean
   validationErrorIndexes?: Set<number>
 }
 
@@ -48,7 +47,6 @@ export const CatalogVariantsSection: FC<Props> = ({
   addVariant,
   removeVariant,
   productName,
-  recipeOptional = false,
   validationErrorIndexes = EMPTY_VALIDATION_ERROR_INDEXES,
 }) => {
   const [editorTarget, setEditorTarget] = useState<EditorTarget | null>(null)
@@ -163,7 +161,7 @@ export const CatalogVariantsSection: FC<Props> = ({
                             <p className="mt-1 text-sm font-medium text-foreground">{formatPrice(variant.price)}</p>
                             <p className="mt-1 text-xs text-muted-foreground">{statusBadge(variant)}{variant.sku ? ' · ' + variant.sku : ''}</p>
                             <p className="mt-2 text-2xs leading-4 text-muted-foreground">
-                              {variant.images.length > 0 ? 'Foto ukuran siap' : 'Memakai foto katalog'} · {variant.flowerRecipe.length > 0 ? variant.flowerRecipe.length + ' item resep' : 'Resep belum ada'}
+                              {variant.images.length > 0 ? 'Foto ukuran siap' : 'Memakai foto katalog'} · {variant.flowerRecipe.length > 0 ? variant.flowerRecipe.length + ' item resep' : 'Tanpa resep'}
                             </p>
                           </>
                         ) : (
@@ -288,7 +286,7 @@ export const CatalogVariantsSection: FC<Props> = ({
           variant={editorTarget.variant}
           variantLabel={editorTarget.label}
           productName={productName}
-          recipeOptional={recipeOptional}
+          showPhotoStep={editorTarget.index === null ? variants.length > 0 : variants.length > 1}
           sizeTemplate={sizeTemplate}
           reservedSizeOptionIds={reservedSizeOptionIds}
           onApply={(next) => {

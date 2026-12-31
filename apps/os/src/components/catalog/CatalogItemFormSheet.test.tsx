@@ -125,4 +125,61 @@ describe('Editing an existing product', () => {
       { sizeTemplateId: 'guide-bouquet' },
     )
   })
+
+  const withPhotos = (catalogPath: string, sizeCount = 1): CatalogProduct => {
+    const base = legacyProduct()
+    const sizePhoto = { id: 'img-size', url: 'https://cdn.test/size.jpg', storagePath: 'catalog/size.jpg', sortOrder: 0, isPrimary: true }
+    return {
+      ...base,
+      images: [{ id: 'img-1', url: `https://cdn.test/${catalogPath}`, storagePath: catalogPath, sortOrder: 0, isPrimary: true }],
+      variants: Array.from({ length: sizeCount }, (_, index) => ({
+        ...base.variants[0]!, id: `var-${index}`, size: `S${index}`, flowerRecipe: [], images: [{ ...sizePhoto, id: `img-size-${index}` }],
+      })),
+    }
+  }
+  const save = async (product: CatalogProduct, before?: (user: ReturnType<typeof userEvent.setup>) => Promise<void>) => {
+    useCatalogStore.setState({ products: [product] })
+    const user = userEvent.setup()
+    const onUpdate = renderEditor(product)
+    await before?.(user)
+    await user.click(screen.getByRole('button', { name: 'Simpan perubahan' }))
+    expect(onUpdate).toHaveBeenCalledTimes(1)
+    return (onUpdate.mock.calls as unknown as Array<[{ variants: Array<{ images: unknown[]; flowerRecipe: unknown[] }> }]>)[0]![0].variants
+  }
+
+  it('drops the old size photo of a one-size product once its catalog photo is new, without a recipe', async () => {
+    const variants = await save(withPhotos('catalog/new-hd.jpg'))
+    expect(variants[0]).toMatchObject({ images: [], flowerRecipe: [] })
+  })
+
+  it('keeps an old size photo when the catalog photo was not replaced', async () => {
+    const variants = await save(withPhotos('catalog/old.jpg'))
+    expect(variants[0]!.images).toHaveLength(1)
+  })
+
+  it('lets staff remove the old size photo by hand', async () => {
+    const variants = await save(withPhotos('catalog/old.jpg'), (user) => user.click(screen.getByRole('button', { name: 'Hapus foto ini' })))
+    expect(variants[0]!.images).toEqual([])
+  })
+
+  it('never drops size photos of a multi-size product', async () => {
+    const variants = await save(withPhotos('catalog/new-hd.jpg', 2))
+    expect(variants.map((variant) => variant.images.length)).toEqual([1, 1])
+  })
+
+  it('explains the 5-photo limit instead of failing in the database', async () => {
+    const product = withPhotos('catalog/old.jpg')
+    product.images = Array.from({ length: 5 }, (_, index) => ({ ...product.images![0]!, id: `img-${index}`, url: `https://cdn.test/${index}.jpg`, storagePath: `catalog/${index}.jpg`, sortOrder: index, isPrimary: index === 0 }))
+    useCatalogStore.setState({ products: [product] })
+    const user = userEvent.setup()
+    const onUpdate = renderEditor(product)
+    await user.click(screen.getByRole('button', { name: 'Simpan perubahan' }))
+    expect(screen.getByText(/Maksimal 5 foto per produk, termasuk foto ukuran/)).toBeInTheDocument()
+    expect(onUpdate).not.toHaveBeenCalled()
+  })
+
+  it('no longer shows Collection / Series', () => {
+    renderEditor(legacyProduct())
+    expect(screen.queryByText(/Collection|Koleksi/)).toBeNull()
+  })
 })

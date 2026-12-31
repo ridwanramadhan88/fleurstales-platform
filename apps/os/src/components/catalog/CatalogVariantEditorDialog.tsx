@@ -14,8 +14,8 @@ interface Props {
   variant: VariantRow
   variantLabel: string
   productName?: string
-  /** Ready-stock products (ships nationwide, not fresh) need no flower recipe. */
-  recipeOptional?: boolean
+  /** Off for one-size products: they use the catalog photos. */
+  showPhotoStep?: boolean
   sizeTemplate?: CatalogSizeGuideTemplate
   reservedSizeOptionIds: Set<string>
   onApply: (variant: VariantRow) => void
@@ -25,11 +25,11 @@ interface Props {
 const inputClass = 'h-11 w-full rounded-xl border border-border bg-card px-3.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary/50 focus:ring-2 focus:ring-primary/20'
 const labelClass = 'text-sm font-medium text-foreground'
 type VariantStep = 'detail' | 'foto' | 'resep'
-// The editor is a short linear flow: Detail -> Foto (optional) -> Resep -> Simpan.
-const STEPS: Array<{ id: VariantStep; label: string }> = [
+// The editor is a short linear flow: Detail -> Foto (optional) -> Resep (optional) -> Simpan.
+const ALL_STEPS: Array<{ id: VariantStep; label: string }> = [
   { id: 'detail', label: 'Detail' },
   { id: 'foto', label: 'Foto · opsional' },
-  { id: 'resep', label: 'Resep' },
+  { id: 'resep', label: 'Resep · opsional' },
 ]
 
 const Field = ({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) => (
@@ -46,13 +46,14 @@ export const CatalogVariantEditorDialog: FC<Props> = ({
   variant,
   variantLabel,
   productName,
-  recipeOptional = false,
+  showPhotoStep = true,
   sizeTemplate,
   reservedSizeOptionIds,
   onApply,
   onDelete,
 }) => {
   const role = useUserStore((state) => state.role)
+  const STEPS = showPhotoStep ? ALL_STEPS : ALL_STEPS.filter((item) => item.id !== 'foto')
   const canViewCost = role === 'owner' || role === 'finance'
   const [draft, setDraft] = useState<VariantRow>(variant)
   const [step, setStep] = useState<VariantStep>('detail')
@@ -66,7 +67,7 @@ export const CatalogVariantEditorDialog: FC<Props> = ({
     // An existing size can jump straight to any step; a new one walks through them.
     setFurthestStep(variant.id ? STEPS.length - 1 : 0)
     setErrors([])
-  }, [open, variant])
+  }, [open, variant, STEPS.length])
 
   const templateSizes = useMemo(
     () => [...(sizeTemplate?.sizes ?? [])].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)),
@@ -106,7 +107,6 @@ export const CatalogVariantEditorDialog: FC<Props> = ({
 
   const recipeErrors = (): string[] => {
     const nextErrors: string[] = []
-    if (!recipeOptional && draft.status === 'active' && draft.flowerRecipe.length === 0) nextErrors.push('Varian aktif wajib memiliki minimal 1 item Resep Bunga.')
     draft.flowerRecipe.forEach((item, index) => {
       const quantity = Number.parseFloat(item.quantity)
       if (!item.flowerName.trim()) nextErrors.push('Bunga ' + (index + 1) + ': nama bunga wajib diisi.')
@@ -158,7 +158,7 @@ export const CatalogVariantEditorDialog: FC<Props> = ({
         <DialogHeader className="shrink-0 border-b border-border/70 px-5 pb-4 pt-5 sm:px-6">
           <DialogTitle>{variantLabel}</DialogTitle>
           <p className="text-sm text-muted-foreground">
-            Isi detail, foto (opsional), lalu resep. Perubahan hanya masuk ke draft produk setelah memilih Simpan ukuran.
+            Harga dan ukuran wajib diisi, sisanya opsional. Perubahan hanya masuk ke draft produk setelah memilih Simpan ukuran.
           </p>
         </DialogHeader>
 
@@ -311,7 +311,7 @@ export const CatalogVariantEditorDialog: FC<Props> = ({
                 </div>
 
                 {draft.flowerRecipe.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">Belum ada resep bunga.</div>
+                  <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">Opsional. Tanpa resep, bagian Resep Bunga tidak tampil di toko dan di pesanan florist.</div>
                 ) : (
                   <div className="space-y-3">
                     {draft.flowerRecipe.map((item, recipeIndex) => (

@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CatalogCategory, CatalogMaterial, CatalogProduct, CatalogProductImage, CatalogSizeGuideTarget, CatalogSizeGuideTemplate, CatalogVariantStatus } from '../../store/catalogStoreTypes'
 import type { NewCatalogProductInput, NewCatalogVariantInput } from '../../store/catalogStore'
 import { useCatalogStore } from '../../store/catalogStore'
+import { isSizePhotoReplaced } from '../../domain/catalogSingleVariantPhoto'
 import { CatalogProductDetailsSection } from './CatalogProductDetailsSection'
 import { CatalogVariantsSection } from './CatalogVariantsSection'
 import { AppSheet } from '../ui/app-sheet'
@@ -326,9 +327,6 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
     })
   }
 
-  // Ready-stock products shipped nationwide (artificial/hampers) have no flower recipe to prepare.
-  const recipeOptional = form.material !== 'fresh' && form.shipsNationwide
-
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
     if (isSaving) return
@@ -365,6 +363,12 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
     // An active product needs a default photo; extra slide photos are allowed (up to 5).
     if (form.availability === 'active' && form.images.length === 0) {
       nextErrors.push('Foto katalog default wajib diisi untuk produk aktif.')
+    }
+    // The database caps a product at 5 photos in total, size photos included.
+    const sizePhotoCount = form.variants.filter((row) =>
+      row.images.length > 0 && !isSizePhotoReplaced(form.images, row.images, form.variants.length)).length
+    if (form.images.length + sizePhotoCount > CATALOG_EDITOR_PRODUCT_IMAGE_MAX_COUNT) {
+      nextErrors.push('Maksimal ' + CATALOG_EDITOR_PRODUCT_IMAGE_MAX_COUNT + ' foto per produk, termasuk foto ukuran. Hapus beberapa foto dulu.')
     }
     const chartChanged = form.sizeTemplateId !== baseline.sizeTemplateId
     // An existing product that never had a chart can still be saved for other edits.
@@ -421,11 +425,6 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
         nextVariantErrorIndexes.add(index)
         hasVariantError = true
       }
-      if (row.status === 'active' && row.flowerRecipe.length === 0 && !recipeOptional) {
-        nextErrors.push(label + ': varian aktif wajib memiliki minimal 1 item Resep Bunga.')
-        nextVariantErrorIndexes.add(index)
-        hasVariantError = true
-      }
 
       const flowerRecipe = row.flowerRecipe.map((item, recipeIndex) => {
         const quantity = Number.parseFloat(item.quantity)
@@ -442,7 +441,8 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
         return { id: item.id, flowerName: item.flowerName.trim(), quantity, unit: item.unit }
       }).filter((item) => item.flowerName && Number.isFinite(item.quantity) && item.quantity > 0)
 
-      const variantImages = row.images.slice(0, CATALOG_EDITOR_IMAGE_MAX_COUNT).map((image, imageIndex) => ({
+      const sizePhotoReplaced = isSizePhotoReplaced(form.images, row.images, form.variants.length)
+      const variantImages = (sizePhotoReplaced ? [] : row.images.slice(0, CATALOG_EDITOR_IMAGE_MAX_COUNT)).map((image, imageIndex) => ({
         ...image,
         altText: (form.name.trim() || 'Produk') + ' ' + row.size.trim(),
         sortOrder: imageIndex,
@@ -480,7 +480,8 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
     }
 
     const collection = form.collectionSeries.trim()
-    // Customers see exactly the typed name; Collection / Series only groups products.
+    // Customers see exactly the typed name. Collection / Series is no longer editable
+    // here; the saved value is passed through unchanged.
     const customerFacingName = form.name.trim()
     const normalizedImages = form.images.slice(0, CATALOG_EDITOR_PRODUCT_IMAGE_MAX_COUNT).map((image, index) => ({
       ...image,
@@ -622,7 +623,6 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
                     addVariant={addVariantRow}
                     removeVariant={removeVariantRow}
                     productName={form.name}
-                    recipeOptional={recipeOptional}
                     validationErrorIndexes={variantErrorIndexes}
                   />
                   </div>
