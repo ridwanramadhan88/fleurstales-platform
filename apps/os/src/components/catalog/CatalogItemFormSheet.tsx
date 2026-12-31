@@ -9,7 +9,8 @@ import type { CatalogCategory, CatalogMaterial, CatalogProduct, CatalogProductIm
 import type { NewCatalogProductInput, NewCatalogVariantInput } from '../../store/catalogStore'
 import { useCatalogStore } from '../../store/catalogStore'
 import { isSizePhotoReplaced } from '../../domain/catalogSingleVariantPhoto'
-import { CatalogProductDetailsSection } from './CatalogProductDetailsSection'
+import { CatalogPriceSizeFields } from './CatalogPriceSizeFields'
+import { CatalogProductDetailsSection, catalogInputClass } from './CatalogProductDetailsSection'
 import { CatalogVariantsSection } from './CatalogVariantsSection'
 import { AppSheet } from '../ui/app-sheet'
 import { ActionFooter } from '../ui/action-footer'
@@ -196,6 +197,10 @@ const formFromProduct = (product: CatalogProduct, targets: CatalogSizeGuideTarge
   })),
 })
 
+/** Settings most products leave alone; the section opens by itself when one is in use. */
+const hasAdvancedSettings = (form: CatalogFormState): boolean =>
+  form.pricingType !== 'Fixed' || form.requiresCar || form.shipsNationwide || form.stockQty !== ''
+
 const detailFingerprint = (form: CatalogFormState): string => {
   const { variants: _variants, sizeTemplateId: _sizeTemplateId, ...detail } = form
   return JSON.stringify(detail)
@@ -205,7 +210,9 @@ const productFingerprint = (product?: CatalogProduct | null): string => JSON.str
 
 const readOnlyInputClass = 'h-11 w-full rounded-xl border border-border bg-muted px-3.5 text-sm text-muted-foreground'
 const labelClass = 'text-sm font-medium text-foreground'
-type CatalogFieldErrors = Partial<Record<'name' | 'category' | 'productType', string>>
+type CatalogFieldErrors = Partial<Record<'name' | 'category' | 'productType' | 'size' | 'price' | 'advanced', string>>
+const SINGLE_SIZE_ERROR = 'Pilih ukuran produk.'
+const SINGLE_PRICE_ERROR = 'Harga jual harus lebih dari Rp0.'
 
 export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
   open,
@@ -293,6 +300,14 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
   const addVariantRow = (variant: VariantRow = emptyVariantRow()) => {
     setForm((previous) => ({ ...previous, variants: [...previous.variants, variant] }))
   }
+  /** One-size products edit their only variant from the main form. */
+  const updateSingleVariant = (patch: Partial<VariantRow>, sizeTemplateId?: string) => {
+    setForm((previous) => previous.variants.length > 1 ? previous : {
+      ...previous,
+      sizeTemplateId: sizeTemplateId ?? previous.sizeTemplateId,
+      variants: [{ ...(previous.variants[0] ?? emptyVariantRow()), ...patch }],
+    })
+  }
   const removeVariantRow = (index: number) => {
     setForm((previous) => ({ ...previous, variants: previous.variants.filter((_, rowIndex) => rowIndex !== index) }))
   }
@@ -306,6 +321,14 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
         ? { tab: 'info' as const, id: 'catalog-product-category' }
         : error === 'Arrangement type is required.'
           ? { tab: 'info' as const, id: 'catalog-product-type' }
+          : error === SINGLE_SIZE_ERROR
+            ? { tab: 'info' as const, id: 'catalog-single-size' }
+          : error === SINGLE_PRICE_ERROR
+            ? { tab: 'info' as const, id: 'catalog-single-price' }
+          : /^(Berat kirim|Stok) /.test(error)
+            ? { tab: 'info' as const, id: 'catalog-advanced' }
+          : /^(Foto katalog|Maksimal \d+ foto)/.test(error)
+            ? { tab: 'info' as const, id: 'catalog-photos' }
           : /template ukuran/i.test(error) && variantIndex === null
             ? { tab: 'variants' as const, id: 'catalog-size-template' }
           : {
@@ -355,10 +378,12 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
     }
     const shippingWeight = Number(form.shippingWeightG)
     if (form.shipsNationwide && (!Number.isInteger(shippingWeight) || shippingWeight < 1 || shippingWeight > 50000)) {
-      nextErrors.push('Berat kirim harus angka bulat 1–50.000 gram.')
+      nextFieldErrors.advanced = 'Berat kirim harus angka bulat 1–50.000 gram.'
+      nextErrors.push(nextFieldErrors.advanced)
     }
     if (form.stockQty.trim() !== '' && (!/^\d+$/.test(form.stockQty.trim()) || Number(form.stockQty) > 100000)) {
-      nextErrors.push('Stok harus angka bulat 0 atau lebih, atau dikosongkan (tidak dibatasi).')
+      nextFieldErrors.advanced = 'Stok harus angka bulat 0 atau lebih, atau dikosongkan (tidak dibatasi).'
+      nextErrors.push(nextFieldErrors.advanced)
     }
     // An active product needs a default photo; extra slide photos are allowed (up to 5).
     if (form.availability === 'active' && form.images.length === 0) {
@@ -372,14 +397,27 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
     }
     const chartChanged = form.sizeTemplateId !== baseline.sizeTemplateId
     // An existing product that never had a chart can still be saved for other edits.
-    if (!sizeTemplate && (!isEditMode || baseline.sizeTemplateId !== '')) {
+    const oneSize = form.variants.length <= 1
+    const missingTemplate = !sizeTemplate && (!isEditMode || baseline.sizeTemplateId !== '')
+    if (oneSize) {
+      const row = form.variants[0]
+      const price = Number.parseInt(row?.price ?? '', 10)
+      if (missingTemplate || !row?.size.trim() || (
+        row.status === 'active' && sizeTemplate
+        && (!row.sizeOptionId || !sizeTemplateSizeIds.has(row.sizeOptionId))
+        && variantNeedsChartSize(row, baseline.variants, chartChanged)
+      )) {
+        nextFieldErrors.size = SINGLE_SIZE_ERROR
+        nextErrors.push(SINGLE_SIZE_ERROR)
+      }
+      if (!Number.isFinite(price) || price <= 0) {
+        nextFieldErrors.price = SINGLE_PRICE_ERROR
+        nextErrors.push(SINGLE_PRICE_ERROR)
+      }
+    } else if (missingTemplate) {
       nextErrors.push(usableSizeTemplates.length > 0
         ? 'Pilih template ukuran untuk produk ini.'
         : 'Buat template ukuran terlebih dahulu di Template ukuran.')
-      hasVariantError = true
-    }
-    if (form.variants.length === 0) {
-      nextErrors.push('Tambahkan minimal satu varian produk.')
       hasVariantError = true
     }
 
@@ -387,7 +425,7 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
     const parsedVariants: NewCatalogVariantInput[] = []
     form.variants.forEach((row, index) => {
       const label = 'Varian ' + (index + 1)
-      if (!row.size.trim()) {
+      if (!oneSize && !row.size.trim()) {
         nextErrors.push(label + ': ukuran wajib tersedia.')
         nextVariantErrorIndexes.add(index)
         hasVariantError = true
@@ -402,7 +440,7 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
       }
 
       const price = Number.parseInt(row.price, 10)
-      if (!Number.isFinite(price) || price <= 0) {
+      if (!oneSize && (!Number.isFinite(price) || price <= 0)) {
         nextErrors.push(label + ': harga jual harus lebih dari Rp0.')
         nextVariantErrorIndexes.add(index)
         hasVariantError = true
@@ -416,7 +454,8 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
       }
 
       if (
-        row.status === 'active'
+        !oneSize
+        && row.status === 'active'
         && sizeTemplate
         && (!row.sizeOptionId || !sizeTemplateSizeIds.has(row.sizeOptionId))
         && variantNeedsChartSize(row, baseline.variants, chartChanged)
@@ -464,7 +503,10 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
       }
     })
 
-    if (!parsedVariants.some((variant) => variant.status === 'active')) {
+    const allUnavailable = oneSize
+      ? form.variants[0]?.status === 'inactive'
+      : !parsedVariants.some((variant) => variant.status === 'active')
+    if (allUnavailable) {
       nextErrors.push('Minimal satu varian harus berstatus Dijual.')
       form.variants.forEach((_, index) => nextVariantErrorIndexes.add(index))
       hasVariantError = true
@@ -551,7 +593,7 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
             <div className="shrink-0 border-b border-border/70 bg-surface-card px-0.5 py-2">
               <TabsList className="w-full justify-start overflow-x-auto sm:w-auto">
                 <TabsTrigger value="info">
-                  Informasi Produk{infoDirty ? <span className="ml-2 size-2 rounded-full bg-warning" aria-label="Informasi produk berubah" /> : null}
+                  Informasi Produk{infoDirty || (variantsDirty && form.variants.length <= 1) ? <span className="ml-2 size-2 rounded-full bg-warning" aria-label="Informasi produk berubah" /> : null}
                 </TabsTrigger>
                 <TabsTrigger value="variants">
                   Varian & Ukuran{variantsDirty ? <span className="ml-2 size-2 rounded-full bg-warning" aria-label="Varian berubah" /> : null}
@@ -579,6 +621,20 @@ export const CatalogItemFormSheet: FC<CatalogItemFormSheetProps> = ({
                     readOnlyInputClass={readOnlyInputClass}
                     labelClass={labelClass}
                     fieldErrors={fieldErrors}
+                    advancedOpenByDefault={hasAdvancedSettings(baseline)}
+                    priceSize={(
+                      <CatalogPriceSizeFields
+                        variants={form.variants}
+                        sizeTemplateId={form.sizeTemplateId}
+                        sizeTemplates={sizeTemplateOptions}
+                        onChange={updateSingleVariant}
+                        onOpenVariants={() => setActiveTab('variants')}
+                        sizeError={fieldErrors.size}
+                        priceError={fieldErrors.price}
+                        labelClass={labelClass}
+                        inputClass={catalogInputClass}
+                      />
+                    )}
                   />
                 </FormSection>
               </TabsContent>

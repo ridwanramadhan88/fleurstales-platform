@@ -13,6 +13,7 @@ import { getDisplayPriceIdr } from '../../domain/catalogDomain'
 import { parseCatalogVariantLabel } from '../../domain/catalogVariantLabelDomain'
 import { resolveCatalogSizeGuide } from '../../store/catalogStoreSizeGuideActions'
 import { useUserStore } from '../../store/userStore'
+import { useBilingualCopy } from '../../i18n/bilingualCopy'
 
 export interface CatalogProductDetailSheetProps {
   open: boolean
@@ -33,6 +34,7 @@ export const CatalogProductDetailSheet: FC<CatalogProductDetailSheetProps> = ({
   onToggleActive,
   canEdit = true,
 }) => {
+  const tr = useBilingualCopy()
   const [activeImageIndex, setActiveImageIndex] = useState(0)
   const sizeGuideTemplates = useCatalogStore((state) => state.sizeGuideTemplates)
   const sizeGuideTargets = useCatalogStore((state) => state.sizeGuideTargets)
@@ -120,7 +122,7 @@ export const CatalogProductDetailSheet: FC<CatalogProductDetailSheetProps> = ({
             <section className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl bg-muted px-3 py-3 text-xs">
               <div><p className="text-2xs font-semibold text-muted-foreground">Main occasion</p><p className="mt-0.5 font-medium text-foreground">{product.category}</p></div>
               <div><p className="text-2xs font-semibold text-muted-foreground">Arrangement type</p><p className="mt-0.5 font-medium text-foreground">{product.productType ?? '—'}</p></div>
-              <div className="col-span-2"><p className="text-2xs font-semibold text-muted-foreground">Pricing / Order type</p><p className="mt-0.5 font-medium text-foreground">{product.pricingType ?? 'Fixed'} · {product.orderType ?? 'Catalog'}</p></div>
+              <div className="col-span-2"><p className="text-2xs font-semibold text-muted-foreground">{tr('How to order', 'Cara pesan')}</p><p className="mt-0.5 font-medium text-foreground">{product.orderType === 'Custom' ? tr('WhatsApp only', 'WhatsApp saja') : tr('Web checkout', 'Checkout web')}</p></div>
               <div className="col-span-2"><p className="text-2xs font-semibold text-muted-foreground">Occasion tags</p><p className="mt-0.5 font-medium text-foreground">{(product.occasionTags?.length ? product.occasionTags : [product.category]).join(' · ')}</p></div>
             </section>
 
