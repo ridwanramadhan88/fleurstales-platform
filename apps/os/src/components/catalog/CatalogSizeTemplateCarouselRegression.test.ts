@@ -42,7 +42,7 @@ describe('catalog size-template and image-carousel regressions', () => {
   })
 
   it('keeps Product view compatible while Product Editor uses one default photo', () => {
-    expect(detailSource).toContain('aspect-square')
+    expect(detailSource).toContain('aspect-[4/5]')
     expect(detailSource).toContain('Product image carousel')
     expect(imagesSource).toContain('Foto katalog default')
     expect(imagesSource).toContain('Foto varian ukuran')
