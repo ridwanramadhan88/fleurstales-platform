@@ -13,7 +13,16 @@ import { getDisplayPriceIdr } from '../../domain/catalogDomain'
 import { parseCatalogVariantLabel } from '../../domain/catalogVariantLabelDomain'
 import { resolveCatalogSizeGuide } from '../../store/catalogStoreSizeGuideActions'
 import { useUserStore } from '../../store/userStore'
+import { toCatalogThumbnail } from '../../data/shared/catalogThumbnail'
 import { useBilingualCopy } from '../../i18n/bilingualCopy'
+
+interface DetailImage {
+  id: string
+  url: string
+  alt: string
+  /** Set for a photo that belongs to one size. */
+  size?: string
+}
 
 export interface CatalogProductDetailSheetProps {
   open: boolean
@@ -41,11 +50,18 @@ export const CatalogProductDetailSheet: FC<CatalogProductDetailSheetProps> = ({
   const userRole = useUserStore((state) => state.role)
   const canViewCost = userRole === 'owner' || userRole === 'finance'
 
-  const images = product
+  const catalogImages: DetailImage[] = product
     ? product.images?.length
       ? [...product.images].sort((a, b) => a.sortOrder - b.sortOrder).map((image) => ({ id: image.id, url: image.url, alt: image.altText ?? product.name }))
       : (product.gallery?.length ? product.gallery : product.thumbnail ? [product.thumbnail] : []).map((url, index) => ({ id: `legacy-${index}`, url, alt: product.name }))
     : []
+  // Size photos follow the catalog photos, labelled, so staff see what the cart shows.
+  const images: DetailImage[] = [
+    ...catalogImages,
+    ...(product?.variants ?? []).flatMap((variant) => (variant.images ?? []).slice(0, 1)
+      .filter((image) => image.url && !catalogImages.some((item) => item.url === image.url))
+      .map((image) => ({ id: `${variant.id}:${image.id}`, url: image.url, alt: `${product!.name} ${variant.size}`, size: variant.size }))),
+  ]
 
   useEffect(() => {
     setActiveImageIndex(0)
@@ -60,6 +76,12 @@ export const CatalogProductDetailSheet: FC<CatalogProductDetailSheetProps> = ({
   const displayPriceIdr = getDisplayPriceIdr(product)
   const sizeTemplate = resolveCatalogSizeGuide(product, sizeGuideTemplates, sizeGuideTargets, { includeLogical: true })
   const activeImage = images[activeImageIndex]
+  const stockLabel = product.stockQty === null || product.stockQty === undefined
+    ? tr('Unlimited', 'Tidak dibatasi')
+    : product.stockQty === 0 ? tr('Sold out', 'Habis') : String(product.stockQty)
+  const nationwideLabel = product.shipsNationwide && product.material !== 'fresh'
+    ? `${tr('Yes', 'Bisa')} · ${new Intl.NumberFormat('id-ID').format(product.shippingWeightG ?? 1000)} gram`
+    : tr('No', 'Tidak')
   const goPrevious = () => setActiveImageIndex((current) => current <= 0 ? images.length - 1 : current - 1)
   const goNext = () => setActiveImageIndex((current) => current >= images.length - 1 ? 0 : current + 1)
 
@@ -87,12 +109,15 @@ export const CatalogProductDetailSheet: FC<CatalogProductDetailSheetProps> = ({
 
         <div className="space-y-4 px-5 py-5 md:grid md:grid-cols-[minmax(22rem,0.95fr)_minmax(28rem,1.05fr)] md:items-start md:gap-6 md:space-y-0 md:px-6 md:py-6">
           <div className="min-w-0 space-y-3">
-            <div className="group relative aspect-square w-full overflow-hidden rounded-2xl bg-muted ring-1 ring-border/60">
+            <div className="group relative mx-auto aspect-[4/5] w-full max-w-[26rem] overflow-hidden rounded-2xl bg-muted ring-1 ring-border/60">
               {activeImage ? (
                 <img src={activeImage.url} alt={activeImage.alt} className="h-full w-full object-cover" />
               ) : (
                 <div className="flex h-full w-full items-center justify-center text-muted-foreground/40"><ImageOff className="size-10" /></div>
               )}
+              {activeImage?.size ? (
+                <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-2xs font-semibold text-white">{tr('Size photo', 'Foto ukuran')} · {activeImage.size}</span>
+              ) : null}
               {images.length > 1 && (
                 <>
                   <button type="button" onClick={goPrevious} aria-label="Previous product photo" className="absolute left-3 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-background/95 text-foreground shadow-ios-sm ring-1 ring-border/70 transition hover:bg-background">
@@ -108,8 +133,8 @@ export const CatalogProductDetailSheet: FC<CatalogProductDetailSheetProps> = ({
             {images.length > 1 && (
               <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Product image carousel">
                 {images.map((image, index) => (
-                  <button key={image.id} type="button" onClick={() => setActiveImageIndex(index)} className={`aspect-square w-16 shrink-0 overflow-hidden rounded-xl ring-2 transition ${index === activeImageIndex ? 'ring-primary' : 'ring-transparent hover:ring-border'}`} aria-label={`View product photo ${index + 1}`}>
-                    <img src={image.url} alt="" className="h-full w-full object-cover" />
+                  <button key={image.id} type="button" onClick={() => setActiveImageIndex(index)} className={`relative aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-xl ring-2 transition ${index === activeImageIndex ? 'ring-primary' : 'ring-transparent hover:ring-border'}`} aria-label={`View product photo ${index + 1}`}>
+                    <img src={toCatalogThumbnail(image.url)} alt="" className="h-full w-full object-cover" />
                   </button>
                 ))}
               </div>
@@ -133,6 +158,12 @@ export const CatalogProductDetailSheet: FC<CatalogProductDetailSheetProps> = ({
                 {formatter.format(displayPriceIdr)}
               </p>
               {product.promoLabel && <p className="text-2xs text-destructive">{product.promoLabel}</p>}
+            </section>
+
+            <section className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl bg-muted px-3 py-3 text-xs">
+              <div><p className="text-2xs font-semibold text-muted-foreground">{tr('Stock', 'Stok')}</p><p className={'mt-0.5 font-medium ' + (product.stockQty === 0 ? 'text-destructive' : 'text-foreground')}>{stockLabel}</p></div>
+              <div><p className="text-2xs font-semibold text-muted-foreground">{tr('Delivery', 'Pengiriman')}</p><p className="mt-0.5 font-medium text-foreground">{product.requiresCar ? tr('Car only', 'Wajib mobil') : tr('Motorbike or car', 'Motor atau mobil')}</p></div>
+              <div className="col-span-2"><p className="text-2xs font-semibold text-muted-foreground">{tr('Nationwide shipping', 'Kirim se-Indonesia')}</p><p className="mt-0.5 font-medium text-foreground">{nationwideLabel}</p></div>
             </section>
 
             <section className="space-y-2 rounded-xl bg-muted px-3 py-3">
