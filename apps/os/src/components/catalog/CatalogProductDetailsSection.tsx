@@ -1,4 +1,5 @@
-import type { Dispatch, FC, SetStateAction } from 'react'
+import { useState, type Dispatch, type FC, type ReactNode, type SetStateAction } from 'react'
+import { ChevronDown } from 'lucide-react'
 import type { CatalogCategory, CatalogMaterial, CatalogProduct } from '../../store/catalogStoreTypes'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
 import type { CatalogFormState } from './CatalogItemFormSheet'
@@ -15,10 +16,14 @@ interface Props {
   setForm: Dispatch<SetStateAction<CatalogFormState>>
   readOnlyInputClass: string
   labelClass: string
-  fieldErrors?: Partial<Record<'name' | 'category' | 'productType', string>>
+  fieldErrors?: Partial<Record<'name' | 'category' | 'productType' | 'advanced', string>>
+  /** Price and size fields of a one-size product. */
+  priceSize?: ReactNode
+  advancedOpenByDefault?: boolean
 }
 
-const inputClass = 'h-11 w-full rounded-xl border border-border bg-card px-3.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary/50 focus:ring-2 focus:ring-primary/20'
+export const catalogInputClass = 'h-11 w-full rounded-xl border border-border bg-card px-3.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary/50 focus:ring-2 focus:ring-primary/20'
+const inputClass = catalogInputClass
 const selectClass = 'h-11 rounded-xl border border-border bg-card px-3.5 text-sm shadow-none'
 
 export const CatalogProductDetailsSection: FC<Props> = ({
@@ -30,7 +35,11 @@ export const CatalogProductDetailsSection: FC<Props> = ({
   readOnlyInputClass,
   labelClass,
   fieldErrors = {},
+  priceSize,
+  advancedOpenByDefault = false,
 }) => {
+  const [advancedToggled, setAdvancedToggled] = useState<boolean | null>(null)
+  const advancedOpen = Boolean(fieldErrors.advanced) || (advancedToggled ?? advancedOpenByDefault)
   const tr = useBilingualCopy()
   const update = <K extends keyof CatalogFormState>(field: K, value: CatalogFormState[K]) =>
     setForm((previous) => ({ ...previous, [field]: value }))
@@ -52,7 +61,7 @@ export const CatalogProductDetailsSection: FC<Props> = ({
 
   return (
     <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
-      <div className="space-y-3">
+      <div id="catalog-photos" tabIndex={-1} className="space-y-3 focus-visible:outline-none">
         <CatalogProductImagesField
           images={form.images}
           onChange={(images) => update('images', images)}
@@ -152,26 +161,17 @@ export const CatalogProductDetailsSection: FC<Props> = ({
         </div>
 
         <div className="space-y-1.5">
-          <label className={labelClass}>Pricing type</label>
-          <Select value={form.pricingType} onValueChange={(value) => update('pricingType', value as CatalogFormState['pricingType'])}>
-            <SelectTrigger className={selectClass}><SelectValue /></SelectTrigger>
+          <label className={labelClass}>{tr('How to order', 'Cara pesan')}</label>
+          <Select value={form.orderType} onValueChange={(value) => update('orderType', value as CatalogFormState['orderType'])}>
+            <SelectTrigger aria-label={tr('How to order', 'Cara pesan')} className={selectClass}><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="Fixed">Fixed price</SelectItem>
-              <SelectItem value="Starts From">Starts from</SelectItem>
+              <SelectItem value="Catalog">{tr('Web checkout', 'Checkout web')}</SelectItem>
+              <SelectItem value="Custom">{tr('WhatsApp only', 'WhatsApp saja')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
 
-        <div className="space-y-1.5">
-          <label className={labelClass}>Order type</label>
-          <Select value={form.orderType} onValueChange={(value) => update('orderType', value as CatalogFormState['orderType'])}>
-            <SelectTrigger className={selectClass}><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Catalog">Catalog</SelectItem>
-              <SelectItem value="Custom">Custom</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        {priceSize}
 
         <div className="space-y-2 sm:col-span-2">
           <label className={labelClass}>Moment tags</label>
@@ -213,6 +213,43 @@ export const CatalogProductDetailsSection: FC<Props> = ({
             <SelectContent>
               <SelectItem value="no">Not customizable</SelectItem>
               <SelectItem value="yes">Customizable</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-1.5 sm:col-span-2">
+          <label className={labelClass}>Description</label>
+          <textarea
+            value={form.description}
+            onChange={(event) => update('description', event.target.value)}
+            placeholder="Write information customers and staff should know about this product."
+            rows={4}
+            className={inputClass + ' h-auto resize-y py-3 leading-5'}
+          />
+        </div>
+
+        <div id="catalog-advanced" tabIndex={-1} className="rounded-xl border border-border/70 focus-visible:outline-none sm:col-span-2">
+          <button
+            type="button"
+            aria-expanded={advancedOpen}
+            onClick={() => setAdvancedToggled(!advancedOpen)}
+            className="flex min-h-12 w-full items-center justify-between gap-3 px-3 text-left"
+          >
+            <span>
+              <span className="block text-sm font-medium text-foreground">{tr('Advanced settings', 'Pengaturan lanjutan')}</span>
+              <span className="block text-xs text-muted-foreground">{tr('Price type, stock, car delivery, nationwide shipping', 'Tipe harga, stok, wajib mobil, kirim se-Indonesia')}</span>
+            </span>
+            <ChevronDown className={'size-4 shrink-0 text-muted-foreground transition-transform' + (advancedOpen ? ' rotate-180' : '')} />
+          </button>
+          {advancedOpen ? (
+            <div className="grid gap-4 border-t border-border/70 p-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <label className={labelClass}>Pricing type</label>
+          <Select value={form.pricingType} onValueChange={(value) => update('pricingType', value as CatalogFormState['pricingType'])}>
+            <SelectTrigger className={selectClass}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Fixed">Fixed price</SelectItem>
+              <SelectItem value="Starts From">Starts from</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -270,15 +307,8 @@ export const CatalogProductDetailsSection: FC<Props> = ({
           </div>
         </div>
 
-        <div className="space-y-1.5 sm:col-span-2">
-          <label className={labelClass}>Description</label>
-          <textarea
-            value={form.description}
-            onChange={(event) => update('description', event.target.value)}
-            placeholder="Write information customers and staff should know about this product."
-            rows={4}
-            className={inputClass + ' h-auto resize-y py-3 leading-5'}
-          />
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
